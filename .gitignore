@@ -1,0 +1,26 @@
+# Model artifacts
+*.gguf
+*.safetensors
+*.bin
+*.pt
+tokenizer.json
+tokenizer.model
+tokenizer_config.json
+merged-model/
+merged-model-f32/
+mac/outputs/
+
+# External repos
+llama.cpp/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+.jupyter/
+
+# Mac
+.DS_Store

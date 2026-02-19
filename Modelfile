@@ -1,0 +1,33 @@
+# Modelfile for FunctionGemma 270M Sidecar (fine-tuned with custom tools)
+#
+# Usage:
+#   ollama create functiongemma-sidecar -f Modelfile
+#   ollama run functiongemma-sidecar
+#
+# Update the FROM path to point to your GGUF file:
+
+FROM ./functiongemma-sidecar-Q8_0.gguf
+
+# FunctionGemma uses Gemma 3's chat format with special function-calling tokens.
+# The template below matches the format the model was trained on.
+#
+# To use function calling, include tool declarations in the system message using
+# FunctionGemma's native format (see EXPORT-OLLAMA.md for examples).
+
+TEMPLATE """{{- if .System }}<start_of_turn>developer
+{{ .System }}<end_of_turn>
+{{ end }}{{- if .Prompt }}<start_of_turn>user
+{{ .Prompt }}<end_of_turn>
+{{ end }}<start_of_turn>model
+{{ .Response }}<end_of_turn>
+"""
+
+PARAMETER stop <end_of_turn>
+PARAMETER stop <end_function_call>
+PARAMETER temperature 0.1
+PARAMETER num_ctx 2048
+
+SYSTEM """You are a helpful assistant that can call functions. Available functions:
+<start_function_declaration>declaration:send_email{description:<escape>Send an email to a recipient<escape>,parameters:{properties:{body:{description:<escape>The body content of the email<escape>,type:<escape>STRING<escape>},recipient:{description:<escape>The email address of the recipient<escape>,type:<escape>STRING<escape>},subject:{description:<escape>The subject line of the email<escape>,type:<escape>STRING<escape>}},required:[<escape>recipient<escape>,<escape>subject<escape>,<escape>body<escape>],type:<escape>OBJECT<escape>}}<end_function_declaration>
+<start_function_declaration>declaration:call_ai_api{description:<escape>Call an AI API with a prompt and return the response<escape>,parameters:{properties:{max_tokens:{description:<escape>Maximum number of tokens in the response<escape>,type:<escape>INTEGER<escape>},model:{description:<escape>The AI model to use<escape>,type:<escape>STRING<escape>},prompt:{description:<escape>The prompt to send to the AI API<escape>,type:<escape>STRING<escape>}},required:[<escape>prompt<escape>,<escape>model<escape>],type:<escape>OBJECT<escape>}}<end_function_declaration>
+<start_function_declaration>declaration:chain_ai_then_email{description:<escape>First call an AI API to generate content, then email the result<escape>,parameters:{properties:{ai_model:{description:<escape>The AI model to use for content generation<escape>,type:<escape>STRING<escape>},ai_prompt:{description:<escape>The prompt for the AI to generate content<escape>,type:<escape>STRING<escape>},email_recipient:{description:<escape>The email address to send the AI-generated content to<escape>,type:<escape>STRING<escape>},email_subject:{description:<escape>The subject line for the email<escape>,type:<escape>STRING<escape>}},required:[<escape>ai_prompt<escape>,<escape>ai_model<escape>,<escape>email_recipient<escape>,<escape>email_subject<escape>],type:<escape>OBJECT<escape>}}<end_function_declaration>"""
