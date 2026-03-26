@@ -7,8 +7,12 @@ för att lära modellen tre custom functions: `send_email`, `call_ai_api`, `chai
 
 ```
 train-functiongemma/
+├── AGENTS.md                           # Orientering för bidragsgivare / assistenter
+├── LICENSE                             # MIT
 ├── prepare_data.ipynb                  # Steg 1: Generera träningsdata
 ├── training_data.jsonl                 # 45 träningsexempel (3 functions, SV+EN)
+├── demo_email.py                       # Demo: Ollama + parsad function call (stdlib)
+├── test_demo_email.py                  # Tester (unittest)
 ├── export_to_ollama.py                 # Steg 3: Merga LoRA → full modell
 ├── Modelfile                           # Steg 3: Ollama-konfiguration
 ├── EXPORT-OLLAMA.md                    # Dokumentation: export till Ollama
@@ -92,3 +96,21 @@ FunctionGemma har en specialiserad chat template med tokens som
 `<start_function_declaration>`, `<start_function_call>`, `<escape>` etc.
 Detta påverkar hur träningsdata måste formateras. Se respektive
 `*-TRAINING.md` för detaljer och kända gotchas.
+
+## Demo och tester
+
+Efter att modellen kör i Ollama (`functiongemma-sidecar` enligt `Modelfile`):
+
+```bash
+python3 demo_email.py
+```
+
+Kör enhetstester (stdlib `unittest`, inga extra beroenden):
+
+```bash
+python3 -m unittest test_demo_email -v
+```
+
+## Licens
+
+Källkod och dokumentation i det här repot licensieras under **MIT** — se `LICENSE`.
