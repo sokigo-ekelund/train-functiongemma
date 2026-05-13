@@ -1,0 +1,16 @@
+# CLI-beroenden för export_to_ollama.py
+#
+# Träningsnotebooken (mac/train_local_mac.ipynb) installerar sina egna paket
+# i första cellen och behöver inte den här filen. demo_email.py och
+# test_demo_email.py använder bara Pythons standardbibliotek.
+#
+# Versionerna nedan följer det som faktiskt fungerade vid Mac-träningen
+# (se mac/MAC-TRAINING.md). Nyare versioner brukar fungera men är inte
+# verifierade med chat-template + special tokens.
+
+torch>=2.2
+transformers==4.56.2
+peft>=0.15.0
+safetensors>=0.4
+sentencepiece>=0.2
+protobuf>=4

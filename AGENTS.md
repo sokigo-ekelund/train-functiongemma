@@ -2,6 +2,21 @@
 
 Det här repot finjusterar **FunctionGemma 270M** med LoRA så att modellen lär sig tre egna verktyg: `send_email`, `call_ai_api`, `chain_ai_then_email`. Träningsdata är syntetisk, OpenAI-style tool-format, och FunctionGemma kräver en **specifik chat template** med specialtokens (se `mac/MAC-TRAINING.md` / `colab/COLAB-TRAINING.md` för detaljer och gotchas).
 
+## Första gången på en ny maskin
+
+Om du arbetar i en färsk klon (t.ex. efter `git clone` på en annan Mac), börja med **`SETUP.md`** i roten. Den listar systemberoenden, venv-uppsättning och scenario A/B/C (köra demo / träna om / exportera till Ollama).
+
+**Vikter och stora artefakter ligger inte i repot** (gitignorerade). Förvänta dig att dessa saknas på en ren klon och måste återskapas:
+
+- `mac/functiongemma-sidecar-lora/adapter_model.safetensors` + tokenizer-filer → träna via `mac/train_local_mac.ipynb`
+- `merged-model/` → kör `python export_to_ollama.py --adapter mac`
+- `functiongemma-sidecar-Q8_0.gguf` → llama.cpp-konvertering (se `EXPORT-OLLAMA.md`)
+- `llama.cpp/` → klonas separat vid behov
+
+**Designval (medvetet):** vi pushar inte vikter till repot — varken via Git LFS, HF Hub eller Releases. Träningen är snabb nog att köras om från `training_data.jsonl` på en ny maskin. Föreslå inte att lägga vikter i repot utan att projektet uttryckligen byter spår.
+
+**Om användaren ber dig "kratta manegen" / "sätta upp miljön" / "bootstrap" på en ny dator:** följ `SETUP.md` i ordning — verifiera systemberoenden, skapa `.venv`, installera `requirements.txt`, och kör Scenario B (träna om) som standard. Pausa och fråga vid val som kräver användaren (t.ex. JupyterLab Desktop vs `jupyter lab` i venv, eller om de vill hoppa direkt till Scenario C/export). Färdig prompt-mall finns i `SETUP.md` under "Färdig prompt till Cursor".
+
 ## Teknikval (definierade)
 
 Dessa val är medvetna; introducera inte **MLX**, **JAX** eller andra Mac-ramverk i träningspipen utan att projektet uttryckligen byter spår.
@@ -22,6 +37,8 @@ Versionspinnar och kända begränsningar (t.ex. MPS och fp16) finns i `mac/MAC-T
 
 | Sökväg | Roll |
 |--------|------|
+| `SETUP.md` | Komma igång på en ny dator (transport via GitHub, scenario A/B/C). |
+| `requirements.txt` | CLI-beroenden för `export_to_ollama.py`. Träningsnotebooken installerar sina egna paket. |
 | `prepare_data.ipynb` | Genererar `training_data.jsonl` (kör lokalt). |
 | `training_data.jsonl` | Träningsdata (JSONL); källa för båda träningsvägarna. |
 | `mac/train_local_mac.ipynb` | Träning på Mac (MPS, PEFT, float32). LoRA-output: `mac/functiongemma-sidecar-lora/`. |

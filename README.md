@@ -3,11 +3,23 @@
 Finträning av [FunctionGemma 270M](https://huggingface.co/google/functiongemma-270m-it) med LoRA
 för att lära modellen tre custom functions: `send_email`, `call_ai_api`, `chain_ai_then_email`.
 
+## Komma igång på en ny dator
+
+`git clone` ger dig all kod, all dokumentation och träningsdatasetet. Det
+**ger dig inte** tränade vikter (`adapter_model.safetensors`), `merged-model/`
+eller GGUF-filen — de är gitignorerade och återskapas på den nya datorn.
+
+Följ **[`SETUP.md`](SETUP.md)** för fullständig steg-för-steg från ren Mac:
+system-beroenden, venv, vad som följer/inte följer med, och tre scenarios
+(bara köra demon, träna om, exportera till Ollama).
+
 ## Projektstruktur
 
 ```
 train-functiongemma/
 ├── AGENTS.md                           # Orientering för bidragsgivare / assistenter
+├── SETUP.md                            # Komma igång på en ny dator (transport via GitHub)
+├── requirements.txt                    # CLI-beroenden för export_to_ollama.py
 ├── LICENSE                             # MIT
 ├── prepare_data.ipynb                  # Steg 1: Generera träningsdata
 ├── training_data.jsonl                 # 45 träningsexempel (3 functions, SV+EN)
