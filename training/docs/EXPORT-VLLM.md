@@ -22,8 +22,8 @@ special token-patch — vLLM använder HuggingFace-tokenizern direkt.
 - Linux-maskin med **NVIDIA GPU** (CUDA 12.1+)
 - Python 3.10+
 - ~2 GB diskutrymme för modellen
-- En tränad LoRA-adapter i `tasks/aktor/adapter-mac/` eller
-  `tasks/aktor/adapter-colab/`
+- En tränad LoRA-adapter i `training/tasks/aktor/adapter-mac/` eller
+  `training/tasks/aktor/adapter-colab/`
 
 **OBS:** vLLM stödjer inte Apple Silicon (MPS). För lokal Mac-körning,
 använd Ollama istället (se `EXPORT-OLLAMA.md`).
@@ -38,8 +38,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install torch transformers peft safetensors sentencepiece protobuf
 
-# Merga — välj --adapter mac eller colab
-python export_to_ollama.py --adapter mac
+# Merga — välj --adapter mac eller colab (kör från repo-roten)
+python training/export_to_ollama.py --adapter mac
 ```
 
 Detta skapar `merged-model/` med den fullständiga modellen i HuggingFace-format.
@@ -51,7 +51,7 @@ FunctionGemmas nativa specialtoken-format. Den finns redan sparad av
 tränings-notebooken:
 
 ```bash
-cp tasks/aktor/adapter-mac/chat_template.jinja merged-model/
+cp training/tasks/aktor/adapter-mac/chat_template.jinja merged-model/
 ```
 
 ## Steg 3: Kopiera till GPU-maskinen
@@ -115,7 +115,7 @@ LoRA-varianter på samma basmodell.
 
 ```bash
 # Kopiera LoRA-adaptern till GPU-maskinen
-rsync -avz tasks/aktor/adapter-mac/ user@gpu-server:~/functiongemma-lora/
+rsync -avz training/tasks/aktor/adapter-mac/ user@gpu-server:~/functiongemma-lora/
 
 # Starta med --enable-lora
 vllm serve unsloth/functiongemma-270m-it \
@@ -126,7 +126,7 @@ vllm serve unsloth/functiongemma-270m-it \
     --port 8000
 ```
 
-Detta är också mönstret för att serva **flera tasks samtidigt**: ladda upp `tasks/aktor/adapter-mac/` och `tasks/router/adapter-mac/` (när tasken finns) som separata `--lora-modules` och välj rätt via `model`-fältet i request:en.
+Detta är också mönstret för att serva **flera tasks samtidigt**: ladda upp `training/tasks/aktor/adapter-mac/` och `training/tasks/router/adapter-mac/` (när tasken finns) som separata `--lora-modules` och välj rätt via `model`-fältet i request:en.
 
 Med detta alternativ anger du `"model": "functiongemma-sidecar"` i
 API-anropen för att aktivera LoRA-adaptern.

@@ -18,7 +18,7 @@ helt utan Unsloth (som kräver CUDA). Modellen lärde sig tre custom functions:
 
 | Fil | Beskrivning |
 |-----|------------|
-| `../tasks/aktor/prepare_data.ipynb` | Genererar `tasks/aktor/training_data.jsonl` (45 exempel, 3 functions) |
+| `../tasks/aktor/prepare_data.ipynb` | Genererar `training/tasks/aktor/training_data.jsonl` (45 exempel, 3 functions) |
 | `../tasks/aktor/training_data.jsonl` | Träningsdata i JSONL-format |
 | `../tasks/aktor/train_mac.ipynb` | Träning på Mac med PEFT (denna guide) |
 | `../tasks/aktor/train_colab.ipynb` | Träning på Google Colab med Unsloth |
@@ -65,7 +65,7 @@ FunctionGemmas Jinja-template förväntar sig tools i OpenAI-format:
 }
 ```
 
-**Problem vi stötte på:** `tasks/aktor/prepare_data.ipynb` genererade tools i flat format
+**Problem vi stötte på:** `training/tasks/aktor/prepare_data.ipynb` genererade tools i flat format
 (utan `type`/`function` wrapper), vilket fick Jinja-templaten att krascha med
 `'dict object' has no attribute 'function'`. Lösning: `ensure_openai_tool_format()`
 i train-notebooken som wrappar flat → OpenAI-format on-the-fly.
@@ -121,7 +121,7 @@ Precision: float32 (MPS krav)
 
 ## Colab-notebook (train_colab.ipynb) – STATUS: EJ TESTAD
 
-Colab-notebooken (`tasks/aktor/train_colab.ipynb`) använder Unsloth och skiljer sig på flera sätt:
+Colab-notebooken (`training/tasks/aktor/train_colab.ipynb`) använder Unsloth och skiljer sig på flera sätt:
 
 - `FastLanguageModel.from_pretrained` istf AutoModelForCausalLM
 - `load_in_16bit=True` (CUDA fp16)
@@ -141,4 +141,4 @@ dokument.
 ## Resultat
 
 Träningen producerade rimliga function calls för alla fyra testpromptar
-(engelska + svenska). LoRA-adapter sparas i `tasks/aktor/adapter-mac/`.
+(engelska + svenska). LoRA-adapter sparas i `training/tasks/aktor/adapter-mac/`.

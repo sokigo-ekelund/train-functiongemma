@@ -12,7 +12,7 @@ Runtime-demos som visar hur en tränad FunctionGemma-modell beter sig — separa
 
 ## Köra demon
 
-Kräver att `functiongemma-sidecar` är importerad i Ollama (se `../docs/EXPORT-OLLAMA.md`):
+Kräver att `functiongemma-sidecar` är importerad i Ollama (se `../training/docs/EXPORT-OLLAMA.md`):
 
 ```bash
 ollama serve &

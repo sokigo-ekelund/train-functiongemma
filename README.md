@@ -15,34 +15,34 @@ system-beroenden, venv, vad som följer/inte följer med, och tre scenarios
 
 ## Projektstruktur
 
-Repot är en monorepo med **en mapp per tillämpning** under `tasks/`. Första tillämpningen är `aktor` (verktygen `send_email`, `call_ai_api`, `chain_ai_then_email`); fler tillämpningar (t.ex. `router`) tillkommer som egna mappar.
+Repot är organiserat efter projektets livscykel: **`training/`** för att bygga modellen, **`demo/`** för att använda den, **`ppt/`** för att presentera den. Träningsmappen i sin tur är en monorepo med **en mapp per tillämpning** under `training/tasks/`. Första tillämpningen är `aktor` (verktygen `send_email`, `call_ai_api`, `chain_ai_then_email`); fler tillämpningar (t.ex. `router`) tillkommer som egna mappar.
 
 ```
 train-functiongemma/
 ├── AGENTS.md                           # Orientering för bidragsgivare / assistenter
 ├── SETUP.md                            # Komma igång på en ny dator (transport via GitHub)
-├── requirements.txt                    # CLI-beroenden för export_to_ollama.py
+├── requirements.txt                    # CLI-beroenden för training/export_to_ollama.py
 ├── LICENSE                             # MIT
-├── export_to_ollama.py                 # Mergar vald LoRA → full HF-modell
 │
-├── tasks/                              # En mapp per tillämpning
-│   └── aktor/
-│       ├── README.md                   # Vad tasken gör och hur man tränar den
-│       ├── prepare_data.ipynb          # Genererar träningsdata för tasken
-│       ├── training_data.jsonl         # 45 exempel (3 functions, SV+EN)
-│       ├── train_mac.ipynb             # Träning på Mac (MPS, PEFT, float32)
-│       ├── train_colab.ipynb           # Träning på Google Colab (CUDA, Unsloth, fp16)
-│       ├── adapter-mac/                # Output: LoRA-adapter (Mac)
-│       ├── adapter-colab/              # Output: LoRA-adapter (Colab)
-│       └── Modelfile                   # Ollama-konfiguration för aktör-modellen
+├── training/                           # ALLT som rör att träna en modell
+│   ├── export_to_ollama.py             # Mergar vald LoRA → full HF-modell
+│   ├── tasks/                          # En mapp per tillämpning
+│   │   └── aktor/
+│   │       ├── README.md               # Vad tasken gör och hur man tränar den
+│   │       ├── prepare_data.ipynb      # Genererar träningsdata för tasken
+│   │       ├── training_data.jsonl     # 45 exempel (3 functions, SV+EN)
+│   │       ├── train_mac.ipynb         # Träning på Mac (MPS, PEFT, float32)
+│   │       ├── train_colab.ipynb       # Träning på Google Colab (CUDA, Unsloth, fp16)
+│   │       ├── adapter-mac/            # Output: LoRA-adapter (Mac)
+│   │       ├── adapter-colab/          # Output: LoRA-adapter (Colab)
+│   │       └── Modelfile               # Ollama-konfiguration för aktör-modellen
+│   └── docs/                           # Plattforms- och export-guider
+│       ├── MAC-TRAINING.md             # Mac-träning: stack, filer, kritiska insikter
+│       ├── COLAB-TRAINING.md           # Colab-träning + skillnader mot Mac
+│       ├── EXPORT-OLLAMA.md            # Export till Ollama (inkl. patch av special tokens)
+│       └── EXPORT-VLLM.md              # Serving med vLLM från mergad HF-modell
 │
-├── docs/                               # Plattforms- och export-guider
-│   ├── MAC-TRAINING.md                 # Mac-träning: stack, filer, kritiska insikter
-│   ├── COLAB-TRAINING.md               # Colab-träning + skillnader mot Mac
-│   ├── EXPORT-OLLAMA.md                # Export till Ollama (inkl. patch av special tokens)
-│   └── EXPORT-VLLM.md                  # Serving med vLLM från mergad HF-modell
-│
-├── demo/                               # Runtime-demos och tester
+├── demo/                               # Runtime mot färdig modell
 │   ├── README.md
 │   ├── demo_email.py                   # CLI-demo: Ollama + parsad function call (stdlib)
 │   ├── test_demo_email.py              # Tester (unittest)
@@ -58,54 +58,54 @@ train-functiongemma/
 
 ### 1. Generera träningsdata
 
-Kör `tasks/aktor/prepare_data.ipynb` (lokalt). Den skapar `tasks/aktor/training_data.jsonl` med 45 syntetiska exempel
+Kör `training/tasks/aktor/prepare_data.ipynb` (lokalt). Den skapar `training/tasks/aktor/training_data.jsonl` med 45 syntetiska exempel
 i OpenAI-style tool call-format.
 
 ### 2. Välj träningsmiljö
 
 | | Mac | Google Colab |
 |--|-----|-------------|
-| **Notebook** | `tasks/aktor/train_mac.ipynb` | `tasks/aktor/train_colab.ipynb` |
+| **Notebook** | `training/tasks/aktor/train_mac.ipynb` | `training/tasks/aktor/train_colab.ipynb` |
 | **GPU** | Apple MPS | NVIDIA T4 (CUDA) |
 | **Stack** | transformers + PEFT | Unsloth + trl |
 | **Precision** | float32 | float16 |
-| **Dokumentation** | `docs/MAC-TRAINING.md` | `docs/COLAB-TRAINING.md` |
+| **Dokumentation** | `training/docs/MAC-TRAINING.md` | `training/docs/COLAB-TRAINING.md` |
 
 ### Mac
 
-Öppna `tasks/aktor/train_mac.ipynb` i JupyterLab Desktop. Kräver Mac med Apple Silicon.
-Se `docs/MAC-TRAINING.md` för fullständig guide.
+Öppna `training/tasks/aktor/train_mac.ipynb` i JupyterLab Desktop. Kräver Mac med Apple Silicon.
+Se `training/docs/MAC-TRAINING.md` för fullständig guide.
 
 ### Google Colab
 
-Ladda upp `tasks/aktor/train_colab.ipynb` till Google Colab och `tasks/aktor/training_data.jsonl` till Files-panelen.
-Välj T4 GPU som runtime. Se `docs/COLAB-TRAINING.md` för fullständig guide.
+Ladda upp `training/tasks/aktor/train_colab.ipynb` till Google Colab och `training/tasks/aktor/training_data.jsonl` till Files-panelen.
+Välj T4 GPU som runtime. Se `training/docs/COLAB-TRAINING.md` för fullständig guide.
 
 ### 3. Exportera till Ollama
 
-Se `docs/EXPORT-OLLAMA.md` för fullständig guide. Kort:
+Se `training/docs/EXPORT-OLLAMA.md` för fullständig guide. Kort (kör från repo-roten):
 
 ```bash
-python export_to_ollama.py --adapter mac                          # merga LoRA → full modell
-# patcha tokenizer_config.json med special tokens (se docs/EXPORT-OLLAMA.md steg 3)
+python training/export_to_ollama.py --adapter mac                          # merga LoRA → full modell
+# patcha tokenizer_config.json med special tokens (se training/docs/EXPORT-OLLAMA.md steg 3)
 python llama.cpp/convert_hf_to_gguf.py merged-model \
-    --outtype q8_0 --outfile functiongemma-sidecar-Q8_0.gguf      # konvertera till GGUF (278 MB)
-ollama create functiongemma-sidecar -f tasks/aktor/Modelfile       # importera i Ollama
+    --outtype q8_0 --outfile functiongemma-sidecar-Q8_0.gguf               # konvertera till GGUF (278 MB)
+ollama create functiongemma-sidecar -f training/tasks/aktor/Modelfile      # importera i Ollama
 ollama run functiongemma-sidecar "Send email to anna@example.com about the meeting"
 ```
 
-**OBS:** Steg 3 i `docs/EXPORT-OLLAMA.md` (patcha special tokens) är kritiskt —
+**OBS:** Steg 3 i `training/docs/EXPORT-OLLAMA.md` (patcha special tokens) är kritiskt —
 utan det behandlar Ollama FunctionGemmas kontrolltokens som vanlig text.
 
 ### 4. Alternativ: Serva med vLLM
 
 Om du har en maskin med NVIDIA GPU kan du serva modellen med vLLM istället.
 Ingen GGUF-konvertering behövs — vLLM använder HuggingFace-formatet direkt.
-Se `docs/EXPORT-VLLM.md` för fullständig guide. Kort:
+Se `training/docs/EXPORT-VLLM.md` för fullständig guide. Kort:
 
 ```bash
-python export_to_ollama.py --adapter mac                          # merga LoRA → full modell
-cp tasks/aktor/adapter-mac/chat_template.jinja merged-model/
+python training/export_to_ollama.py --adapter mac                          # merga LoRA → full modell
+cp training/tasks/aktor/adapter-mac/chat_template.jinja merged-model/
 rsync -avz merged-model/ user@gpu-server:~/functiongemma-sidecar/
 
 # På GPU-maskinen:
@@ -124,7 +124,7 @@ Detta påverkar hur träningsdata måste formateras. Se respektive
 
 ## Demo och tester
 
-Efter att modellen kör i Ollama (`functiongemma-sidecar` enligt `tasks/aktor/Modelfile`):
+Efter att modellen kör i Ollama (`functiongemma-sidecar` enligt `training/tasks/aktor/Modelfile`):
 
 ```bash
 python3 demo/demo_email.py

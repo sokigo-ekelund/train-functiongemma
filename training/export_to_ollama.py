@@ -3,23 +3,28 @@
 Merge LoRA adapter into FunctionGemma base model and convert to GGUF for Ollama.
 
 Usage:
-    python export_to_ollama.py --adapter mac     # use Mac-trained adapter (r=64)
-    python export_to_ollama.py --adapter colab   # use Colab-trained adapter (r=128)
+    python training/export_to_ollama.py --adapter mac     # Mac-trained adapter (r=64)
+    python training/export_to_ollama.py --adapter colab   # Colab-trained adapter (r=128)
 
 Requirements:
-    pip install torch transformers peft safetensors
+    pip install -r requirements.txt
 
-The script outputs a merged HuggingFace model directory that can then be
+The script outputs a merged HuggingFace model directory (default: ./merged-model
+relative to current working directory, typically the repo root) that can then be
 converted to GGUF with llama.cpp's convert_hf_to_gguf.py.
+
+Adapter paths are resolved relative to this script, so it works regardless of
+where you invoke it from.
 """
 
 import argparse
 import sys
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
 ADAPTER_PATHS = {
-    "mac": Path("tasks/aktor/adapter-mac"),
-    "colab": Path("tasks/aktor/adapter-colab"),
+    "mac": SCRIPT_DIR / "tasks" / "aktor" / "adapter-mac",
+    "colab": SCRIPT_DIR / "tasks" / "aktor" / "adapter-colab",
 }
 BASE_MODEL = "unsloth/functiongemma-270m-it"
 OUTPUT_DIR = Path("merged-model")
@@ -87,7 +92,7 @@ def main():
     print(f"  2. (Optional) Quantize:")
     print(f"     llama.cpp/build/bin/llama-quantize functiongemma-sidecar.gguf functiongemma-sidecar-Q8_0.gguf Q8_0")
     print(f"  3. Import in Ollama:")
-    print(f"     ollama create functiongemma-sidecar -f Modelfile")
+    print(f"     ollama create functiongemma-sidecar -f training/tasks/aktor/Modelfile")
 
 
 if __name__ == "__main__":

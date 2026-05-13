@@ -24,9 +24,11 @@ Träningsdata är syntetisk (svenska + engelska prompts), OpenAI-style tool-form
 
 ## Träna och exportera
 
-1. Generera data: kör `prepare_data.ipynb` lokalt.
+Alla CLI-kommandon nedan körs från **repo-roten**.
+
+1. Generera data: kör `prepare_data.ipynb` lokalt (i den här mappen).
 2. Träna: öppna `train_mac.ipynb` (Mac) eller `train_colab.ipynb` (Colab).
-3. Mergea: `python export_to_ollama.py --adapter mac` (eller `--adapter colab`) från repo-roten.
+3. Mergea: `python training/export_to_ollama.py --adapter mac` (eller `--adapter colab`).
 4. Konvertera till GGUF och importera i Ollama enligt `../../docs/EXPORT-OLLAMA.md`.
 
 Plattformsspecifika detaljer och kända gotchas finns i `../../docs/MAC-TRAINING.md` och `../../docs/COLAB-TRAINING.md`.
@@ -34,6 +36,7 @@ Plattformsspecifika detaljer och kända gotchas finns i `../../docs/MAC-TRAINING
 ## Verifiering efter export
 
 ```bash
-ollama create functiongemma-sidecar -f Modelfile   # från denna mapp
-python ../../demo/demo_email.py                    # röktest mot Ollama
+# Från repo-roten:
+ollama create functiongemma-sidecar -f training/tasks/aktor/Modelfile
+python demo/demo_email.py
 ```
