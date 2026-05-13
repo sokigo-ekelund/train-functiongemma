@@ -18,8 +18,8 @@ import sys
 from pathlib import Path
 
 ADAPTER_PATHS = {
-    "mac": Path("mac/functiongemma-sidecar-lora"),
-    "colab": Path("colab/functiongemma-sidecar-lora"),
+    "mac": Path("tasks/aktor/adapter-mac"),
+    "colab": Path("tasks/aktor/adapter-colab"),
 }
 BASE_MODEL = "unsloth/functiongemma-270m-it"
 OUTPUT_DIR = Path("merged-model")

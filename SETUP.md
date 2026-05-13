@@ -9,11 +9,11 @@ flyttas manuellt.
 
 | Kategori | Filer | Status |
 |----------|-------|--------|
-| **Projektkunskap** | `AGENTS.md`, `README.md`, `SETUP.md`, `mac/MAC-TRAINING.md`, `colab/COLAB-TRAINING.md`, `EXPORT-OLLAMA.md`, `EXPORT-VLLM.md` | Följer med |
-| **Kod** | `prepare_data.ipynb`, `mac/train_local_mac.ipynb`, `colab/train_colab.ipynb`, `export_to_ollama.py`, `demo_email.py`, `test_demo_email.py` | Följer med |
-| **Träningsdata** | `training_data.jsonl` | Följer med |
-| **Adapter-metadata** | `mac/functiongemma-sidecar-lora/{adapter_config.json,chat_template.jinja,added_tokens.json,special_tokens_map.json}` (samma för `colab/`) | Följer med |
-| **Ollama-config** | `Modelfile`, `requirements.txt` | Följer med |
+| **Projektkunskap** | `AGENTS.md`, `README.md`, `SETUP.md`, `docs/MAC-TRAINING.md`, `docs/COLAB-TRAINING.md`, `docs/EXPORT-OLLAMA.md`, `docs/EXPORT-VLLM.md` | Följer med |
+| **Kod** | `tasks/aktor/prepare_data.ipynb`, `tasks/aktor/train_mac.ipynb`, `tasks/aktor/train_colab.ipynb`, `export_to_ollama.py`, `demo/demo_email.py`, `demo/test_demo_email.py` | Följer med |
+| **Träningsdata** | `tasks/aktor/training_data.jsonl` | Följer med |
+| **Adapter-metadata** | `tasks/aktor/adapter-mac/{adapter_config.json,chat_template.jinja,added_tokens.json,special_tokens_map.json}` (samma för `adapter-colab/`) | Följer med |
+| **Ollama-config** | `tasks/aktor/Modelfile`, `requirements.txt` | Följer med |
 
 ## Vad som **inte** följer med (gitignorerat)
 
@@ -21,17 +21,17 @@ Dessa måste återskapas på den nya datorn:
 
 | Saknas | Hur du återskapar |
 |--------|-------------------|
-| `mac/functiongemma-sidecar-lora/adapter_model.safetensors` (~60 MB) | Kör `mac/train_local_mac.ipynb` (träning på MPS, ~5–15 min på M-serien) |
-| `mac/functiongemma-sidecar-lora/tokenizer.{model,json,_config.json}` | Sparas automatiskt av träningsnotebooken |
+| `tasks/aktor/adapter-mac/adapter_model.safetensors` (~60 MB) | Kör `tasks/aktor/train_mac.ipynb` (träning på MPS, ~5–15 min på M-serien) |
+| `tasks/aktor/adapter-mac/tokenizer.{model,json,_config.json}` | Sparas automatiskt av träningsnotebooken |
 | `merged-model/` | Kör `python export_to_ollama.py --adapter mac` |
-| `functiongemma-sidecar-Q8_0.gguf` | Konvertering med `llama.cpp/convert_hf_to_gguf.py` (se `EXPORT-OLLAMA.md`) |
+| `functiongemma-sidecar-Q8_0.gguf` | Konvertering med `llama.cpp/convert_hf_to_gguf.py` (se `docs/EXPORT-OLLAMA.md`) |
 | `llama.cpp/` | `git clone https://github.com/ggml-org/llama.cpp.git` (endast om du ska konvertera till GGUF) |
-| `mac/outputs/` | Trainer-checkpoints; skapas automatiskt under träning |
+| `tasks/aktor/outputs/` | Trainer-checkpoints; skapas automatiskt under träning |
 | `.venv/` | Återskapas med `python3 -m venv .venv` (se nedan) |
 
 > **Designval:** Vi pushar inte tränade vikter till repot. Träningen är snabb
-> nog att köras om från `training_data.jsonl` på en ny maskin, vilket håller
-> repot litet och oberoende av Git LFS / HF Hub / Releases.
+> nog att köras om från `tasks/<task>/training_data.jsonl` på en ny maskin,
+> vilket håller repot litet och oberoende av Git LFS / HF Hub / Releases.
 
 ## Steg 1: System-beroenden (engångsjobb per dator)
 
@@ -72,8 +72,9 @@ pip install -r requirements.txt
 installerar **sina egna** beroenden i första cellen (med `!{sys.executable} -m
 pip install ...`), så du behöver inte installera träningsstacken manuellt här.
 
-`demo_email.py` använder bara Pythons standardbibliotek (urllib) och behöver
-inga extra paket.
+`demo/demo_email.py` använder bara Pythons standardbibliotek (urllib) och behöver
+inga extra paket. Andra demos (t.ex. en kommande Streamlit-app) listar sina
+beroenden i `demo/requirements-demo.txt`.
 
 ## Färdig prompt till Cursor (låt agenten kratta manegen)
 
@@ -82,7 +83,7 @@ inga extra paket.
 > Det här är en färsk `git clone` på en ny Mac. Läs `AGENTS.md` och `SETUP.md`,
 > verifiera systemberoenden (Python 3.10+, Homebrew, Ollama), skapa venv,
 > installera `requirements.txt`, och kör Scenario B (träna om LoRA-adaptern via
-> `mac/train_local_mac.ipynb`). Stoppa och fråga om något saknas eller om
+> `tasks/aktor/train_mac.ipynb`). Stoppa och fråga om något saknas eller om
 > något steg kräver mitt val (t.ex. om jag vill köra Scenario A eller B först).
 > Föreslå inte att lägga vikter i repot — det är ett medvetet designval.
 
@@ -110,32 +111,32 @@ Förutsätter att du redan har:
 - En importerad modell `functiongemma-sidecar` (annars: gå till Scenario B+C först)
 
 ```bash
-ollama serve &                          # om den inte redan kör
-python3 demo_email.py
-python3 -m unittest test_demo_email -v  # körningsoberoende tester
+ollama serve &                                  # om den inte redan kör
+python3 demo/demo_email.py
+python3 -m unittest discover -s demo -v         # körningsoberoende tester
 ```
 
 ## Scenario B — träna om modellen
 
 Eftersom adapter-vikterna inte ligger i repot börjar du här på en ny dator.
 
-1. (Om du behöver uppdatera datasetet) Öppna `prepare_data.ipynb` och kör
-   alla celler — det skriver om `training_data.jsonl`.
-2. Öppna `mac/train_local_mac.ipynb` (i JupyterLab Desktop eller via `jupyter
+1. (Om du behöver uppdatera datasetet) Öppna `tasks/aktor/prepare_data.ipynb` och kör
+   alla celler — det skriver om `tasks/aktor/training_data.jsonl`.
+2. Öppna `tasks/aktor/train_mac.ipynb` (i JupyterLab Desktop eller via `jupyter
    lab` i `.venv`).
 3. Kör alla celler uppifrån och ner. Första cellen installerar transformers,
    peft, datasets, accelerate, sentencepiece m.fl. i den aktiva Python-miljön.
-4. Träningen producerar `mac/functiongemma-sidecar-lora/` med
+4. Träningen producerar `tasks/aktor/adapter-mac/` med
    `adapter_model.safetensors`, tokenizer-filer och `chat_template.jinja`.
 
 Tidsåtgång: ~5–15 min på Apple Silicon (M1–M4) beroende på minne och chip.
 
 Detaljer, gotchas och kritiska val (MPS-precision, label-maskning, tool-format)
-finns i `mac/MAC-TRAINING.md`.
+finns i `docs/MAC-TRAINING.md`.
 
 ## Scenario C — exportera och importera i Ollama
 
-Förutsätter att du har en LoRA-adapter under `mac/functiongemma-sidecar-lora/`
+Förutsätter att du har en LoRA-adapter under `tasks/aktor/adapter-mac/`
 (via Scenario B).
 
 ```bash
@@ -146,7 +147,7 @@ python export_to_ollama.py --adapter mac
 git clone https://github.com/ggml-org/llama.cpp.git
 pip install -r llama.cpp/requirements/requirements-convert_hf_to_gguf.txt
 
-# 3. Patcha tokenizer_config.json med special tokens (KRITISKT — se EXPORT-OLLAMA.md steg 3)
+# 3. Patcha tokenizer_config.json med special tokens (KRITISKT — se docs/EXPORT-OLLAMA.md steg 3)
 #    Utan detta tokeniserar Ollama kontroll-tokens som vanlig text.
 
 # 4. Konvertera till GGUF
@@ -154,14 +155,14 @@ python llama.cpp/convert_hf_to_gguf.py merged-model \
     --outtype q8_0 --outfile functiongemma-sidecar-Q8_0.gguf
 
 # 5. Importera i Ollama
-ollama create functiongemma-sidecar -f Modelfile
+ollama create functiongemma-sidecar -f tasks/aktor/Modelfile
 
 # 6. Röktest
-python3 demo_email.py
+python3 demo/demo_email.py
 ```
 
-Hela kedjan med felsökning och verifiering finns i `EXPORT-OLLAMA.md`.
-Alternativ för CUDA-maskin (utan GGUF) finns i `EXPORT-VLLM.md`.
+Hela kedjan med felsökning och verifiering finns i `docs/EXPORT-OLLAMA.md`.
+Alternativ för CUDA-maskin (utan GGUF) finns i `docs/EXPORT-VLLM.md`.
 
 ## Vad som **inte** transporteras via GitHub
 
@@ -175,20 +176,19 @@ För att vara explicit: detta tappar du när du byter dator och clonar färskt:
 - Eventuella experimentella ändringar som inte är commitade
 
 **Projektkunskapen** är dock kodifierad i `AGENTS.md`, `README.md`, `SETUP.md`
-och `*-TRAINING.md` / `EXPORT-*.md`, så Cursor-agenten på den nya datorn får
-samma orientering som här.
+och i `docs/`, så Cursor-agenten på den nya datorn får samma orientering som här.
 
 ## Sanity-check efter setup
 
 Snabb verifiering att allt sitter ihop på den nya datorn:
 
 ```bash
-git status                              # ren working tree
-git log --oneline -5                    # commits följde med
+git status                                      # ren working tree
+git log --oneline -5                            # commits följde med
 source .venv/bin/activate
 python -c "import torch, transformers, peft; print(torch.backends.mps.is_available())"
-ollama list                             # ska lista functiongemma-sidecar (efter Scenario C)
-python3 -m unittest test_demo_email -v  # 100% pass utan körande Ollama
+ollama list                                     # ska lista functiongemma-sidecar (efter Scenario C)
+python3 -m unittest discover -s demo -v         # 100% pass utan körande Ollama
 ```
 
 Om `torch.backends.mps.is_available()` returnerar `True` har du MPS-stöd och

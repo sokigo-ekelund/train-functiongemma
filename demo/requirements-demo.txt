@@ -1,0 +1,8 @@
+# Beroenden för demos i denna mapp.
+#
+# `demo_email.py` använder bara Pythons standardbibliotek — inga paket behövs.
+#
+# Den planerade Streamlit-appen (se README.md) får sina paket tillagda här
+# när vi börjar bygga den (typiskt: streamlit, openai, anthropic).
+#
+# Installation: pip install -r demo/requirements-demo.txt

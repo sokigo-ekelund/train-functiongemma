@@ -22,8 +22,8 @@ special token-patch — vLLM använder HuggingFace-tokenizern direkt.
 - Linux-maskin med **NVIDIA GPU** (CUDA 12.1+)
 - Python 3.10+
 - ~2 GB diskutrymme för modellen
-- En tränad LoRA-adapter i `mac/functiongemma-sidecar-lora/` eller
-  `colab/functiongemma-sidecar-lora/`
+- En tränad LoRA-adapter i `tasks/aktor/adapter-mac/` eller
+  `tasks/aktor/adapter-colab/`
 
 **OBS:** vLLM stödjer inte Apple Silicon (MPS). För lokal Mac-körning,
 använd Ollama istället (se `EXPORT-OLLAMA.md`).
@@ -51,7 +51,7 @@ FunctionGemmas nativa specialtoken-format. Den finns redan sparad av
 tränings-notebooken:
 
 ```bash
-cp mac/functiongemma-sidecar-lora/chat_template.jinja merged-model/
+cp tasks/aktor/adapter-mac/chat_template.jinja merged-model/
 ```
 
 ## Steg 3: Kopiera till GPU-maskinen
@@ -115,7 +115,7 @@ LoRA-varianter på samma basmodell.
 
 ```bash
 # Kopiera LoRA-adaptern till GPU-maskinen
-rsync -avz mac/functiongemma-sidecar-lora/ user@gpu-server:~/functiongemma-lora/
+rsync -avz tasks/aktor/adapter-mac/ user@gpu-server:~/functiongemma-lora/
 
 # Starta med --enable-lora
 vllm serve unsloth/functiongemma-270m-it \
@@ -125,6 +125,8 @@ vllm serve unsloth/functiongemma-270m-it \
     --host 0.0.0.0 \
     --port 8000
 ```
+
+Detta är också mönstret för att serva **flera tasks samtidigt**: ladda upp `tasks/aktor/adapter-mac/` och `tasks/router/adapter-mac/` (när tasken finns) som separata `--lora-modules` och välj rätt via `model`-fältet i request:en.
 
 Med detta alternativ anger du `"model": "functiongemma-sidecar"` i
 API-anropen för att aktivera LoRA-adaptern.

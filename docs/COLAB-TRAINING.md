@@ -18,23 +18,23 @@ Modellen lär sig tre custom functions: `send_email`, `call_ai_api`, `chain_ai_t
 
 | Fil | Beskrivning |
 |-----|------------|
-| `../prepare_data.ipynb` | Genererar `training_data.jsonl` (45 exempel, 3 functions) |
-| `../training_data.jsonl` | Träningsdata i JSONL-format |
-| `train_colab.ipynb` | Träning på Colab med Unsloth (denna guide) |
-| `../mac/train_local_mac.ipynb` | Alternativ: träning på Mac med PEFT |
+| `../tasks/aktor/prepare_data.ipynb` | Genererar `tasks/aktor/training_data.jsonl` (45 exempel, 3 functions) |
+| `../tasks/aktor/training_data.jsonl` | Träningsdata i JSONL-format |
+| `../tasks/aktor/train_colab.ipynb` | Träning på Colab med Unsloth (denna guide) |
+| `../tasks/aktor/train_mac.ipynb` | Alternativ: träning på Mac med PEFT |
 
 ## Så här kör du
 
-1. Öppna `train_colab.ipynb` i Google Colab
+1. Öppna `tasks/aktor/train_colab.ipynb` i Google Colab
 2. Runtime > Change runtime type > **T4 GPU**
-3. Ladda upp `training_data.jsonl` till Colabs Files-panel (eller använd `files.upload()`)
+3. Ladda upp `tasks/aktor/training_data.jsonl` till Colabs Files-panel (eller använd `files.upload()`)
 4. Kör alla celler uppifrån och ned
 
 ## Kritiska insikter
 
 ### Delade med Mac-versionen
 
-Se `../mac/MAC-TRAINING.md` för fullständig dokumentation av:
+Se `MAC-TRAINING.md` (samma mapp) för fullständig dokumentation av:
 
 1. **FunctionGemma vs vanlig Gemma 3** — annan chat template med specialtokens
 2. **AutoProcessor vs AutoTokenizer** — Unsloth hanterar detta internt
@@ -56,7 +56,7 @@ Se `../mac/MAC-TRAINING.md` för fullständig dokumentation av:
 
 ### Buggar som fixats (jämfört med ursprunglig version)
 
-1. **`ensure_openai_tool_format()` tillagd** — `training_data.jsonl` har flat tool-format som
+1. **`ensure_openai_tool_format()` tillagd** — `tasks/aktor/training_data.jsonl` har flat tool-format som
    måste wrappas till OpenAI-format innan `apply_chat_template` anropas.
 
 2. **`format_example()` omskriven** — Assistant-meddelanden med `tool_calls` separeras ut
@@ -84,4 +84,4 @@ Gradient checkpointing: unsloth
 
 ## Output
 
-LoRA-adapter sparas i `functiongemma-sidecar-lora/` (relativt till notebooken på Colab) och kan laddas ned som zip.
+LoRA-adapter sparas i `functiongemma-sidecar-lora/` (relativt till notebooken på Colab) och kan laddas ned som zip. Lägg den i `tasks/aktor/adapter-colab/` lokalt för att kunna köra `python export_to_ollama.py --adapter colab`.

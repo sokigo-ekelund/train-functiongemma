@@ -8,7 +8,7 @@ tokenizer.model
 tokenizer_config.json
 merged-model/
 merged-model-f32/
-mac/outputs/
+tasks/*/outputs/
 
 # External repos
 llama.cpp/

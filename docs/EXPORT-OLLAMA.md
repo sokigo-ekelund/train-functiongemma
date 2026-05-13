@@ -21,8 +21,8 @@ Ollama-modell (redo att köra)
 - Python 3.10+
 - Ollama installerat (`brew install ollama` eller [ollama.com](https://ollama.com))
 - ~2 GB diskutrymme (temporärt under konvertering)
-- En tränad LoRA-adapter i `mac/functiongemma-sidecar-lora/` eller
-  `colab/functiongemma-sidecar-lora/`
+- En tränad LoRA-adapter i `tasks/aktor/adapter-mac/` eller
+  `tasks/aktor/adapter-colab/`
 
 ## Steg 1: Merga LoRA-adapter till full modell
 
@@ -48,9 +48,9 @@ Mac-träningen kördes i float32. Att merga i float16 ger numerisk instabilitet
 men du behöver även se till att dessa filer finns i `merged-model/`:
 
 ```bash
-cp mac/functiongemma-sidecar-lora/tokenizer.model merged-model/
-cp mac/functiongemma-sidecar-lora/special_tokens_map.json merged-model/
-cp mac/functiongemma-sidecar-lora/added_tokens.json merged-model/
+cp tasks/aktor/adapter-mac/tokenizer.model merged-model/
+cp tasks/aktor/adapter-mac/special_tokens_map.json merged-model/
+cp tasks/aktor/adapter-mac/added_tokens.json merged-model/
 ```
 
 Utan dessa filer fallbackar GGUF-konverteraren till en BPE-tokenizer istället
@@ -163,12 +163,12 @@ python llama.cpp/convert_hf_to_gguf.py merged-model \
 
 ## Steg 5: Importera i Ollama
 
-Projektet innehåller en färdig `Modelfile`. Den pekar på
-`./functiongemma-sidecar-Q8_0.gguf` och innehåller chat-template, stop-tokens
+Aktör-tasken har en färdig `tasks/aktor/Modelfile`. Den pekar på
+`./functiongemma-sidecar-Q8_0.gguf` (relativt arbetsmappen) och innehåller chat-template, stop-tokens
 och system-prompt med alla tre tool-deklarationer.
 
 ```bash
-ollama create functiongemma-sidecar -f Modelfile
+ollama create functiongemma-sidecar -f tasks/aktor/Modelfile
 ```
 
 ## Steg 6: Testa
@@ -202,7 +202,7 @@ curl -s http://localhost:11434/api/generate -d '{
 
 ## Modelfile-anpassning
 
-`Modelfile` innehåller:
+`tasks/aktor/Modelfile` innehåller:
 
 - **FROM** — Sökväg till GGUF-filen
 - **TEMPLATE** — Gemma 3-format med `<start_of_turn>` / `<end_of_turn>`
@@ -213,7 +213,7 @@ curl -s http://localhost:11434/api/generate -d '{
 
 ### Anpassa tools
 
-Redigera `SYSTEM`-blocket i `Modelfile` för att ändra tillgängliga tools. Varje
+Redigera `SYSTEM`-blocket i `tasks/aktor/Modelfile` för att ändra tillgängliga tools. Varje
 tool wrappas i `<start_function_declaration>` / `<end_function_declaration>` med
 FunctionGemmas specifika format:
 
@@ -221,7 +221,7 @@ FunctionGemmas specifika format:
 <start_function_declaration>declaration:funktionsnamn{description:<escape>Beskrivning<escape>,parameters:{properties:{param1:{description:<escape>Beskrivning<escape>,type:<escape>STRING<escape>}},required:[<escape>param1<escape>],type:<escape>OBJECT<escape>}}<end_function_declaration>
 ```
 
-Se `mac/MAC-TRAINING.md` avsnitt 3 för formatdetaljer.
+Se `MAC-TRAINING.md` avsnitt 3 för formatdetaljer. Nya tasks (t.ex. `tasks/router/`) får sin egen `Modelfile` med tillämpningens egna verktygsdeklarationer.
 
 ## Felsökning
 
@@ -262,14 +262,14 @@ Saknade SentencePiece-filer i `merged-model/`. Se [Steg 2](#steg-2-kopiera-token
 
 ```
 train-functiongemma/
-├── merged-model/                        # Full HF-modell (mellansteg)
+├── merged-model/                        # Full HF-modell (mellansteg, gitignored)
 │   ├── model.safetensors
 │   ├── config.json
 │   ├── tokenizer.model
 │   ├── tokenizer_config.json           # Patchad med added_tokens_decoder
 │   ├── special_tokens_map.json
 │   └── added_tokens.json
-├── functiongemma-sidecar-Q8_0.gguf     # Slutprodukt (278 MB)
-├── Modelfile                            # Ollama-konfiguration
+├── functiongemma-sidecar-Q8_0.gguf     # Slutprodukt, ~278 MB (gitignored)
+├── tasks/aktor/Modelfile                # Ollama-konfiguration för aktör-tasken
 └── export_to_ollama.py                  # Merge-script
 ```
