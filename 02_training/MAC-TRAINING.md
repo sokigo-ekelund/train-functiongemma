@@ -1,10 +1,15 @@
 # FunctionGemma 270M – Lokal Mac-träning
 
+> **Konceptuell bakgrund** (varför LoRA, vad är PEFT, hur ser pipelinen ut)
+> finns i [`../WALKTHROUGH.md`](../WALKTHROUGH.md). Den här guiden är
+> *teknisk referens*: stack, filer, gotchas — för dig som redan känner
+> dig hemma med grunderna och vill köra på Mac.
+
 ## Sammanfattning
 
-Vi har framgångsrikt finjusterat FunctionGemma 270M lokalt på Mac Air M4 (16GB) med LoRA,
-helt utan Unsloth (som kräver CUDA). Modellen lärde sig tre custom functions:
-`send_email`, `call_ai_api`, `chain_ai_then_email`.
+FunctionGemma 270M finjusteras lokalt på Mac (Apple Silicon, t.ex. M4 16GB)
+med LoRA — utan Unsloth (som kräver CUDA). Modellen lär sig tre custom
+functions: `send_email`, `call_ai_api`, `chain_ai_then_email`.
 
 ## Stack
 
@@ -23,19 +28,15 @@ helt utan Unsloth (som kräver CUDA). Modellen lärde sig tre custom functions:
 | `action/train_mac.ipynb` | Träning på Mac med PEFT (denna guide) |
 | `action/train_colab.ipynb` | Träning på Google Colab med Unsloth |
 
-## Kritiska insikter och problem
+## Tekniska detaljer och gotchas
 
 ### 1. FunctionGemma ≠ vanlig Gemma 3
 
-FunctionGemma 270M har **samma arkitektur** som Gemma 3 270M men en helt annan
-**chat template** med speciella tokens för function calling:
-
-- `<start_function_declaration>` / `<end_function_declaration>` – tool-definitioner
-- `<start_function_call>call:name{...}<end_function_call>` – modellens function calls
-- `<start_function_response>` / `<end_function_response>` – tool-resultat
-- `<escape>` – wrapprar strängvärden i arguments
-
-Denna template finns inbakad i modellens tokenizer-config på HuggingFace.
+FunctionGemma har samma arkitektur som Gemma 3 270M men en helt annan chat
+template med specialtokens för function calling (`<start_function_call>`,
+`<escape>` m.fl.). Konceptuell bakgrund: [`../WALKTHROUGH.md`](../WALKTHROUGH.md)
+under *"Förkunskap"*. Templaten är inbakad i modellens tokenizer-config på
+Hugging Face.
 
 ### 2. AutoProcessor, inte AutoTokenizer
 
@@ -48,7 +49,17 @@ för encode/decode.
 
 ### 3. Tool-format: OpenAI-style wrapper krävs
 
-FunctionGemmas Jinja-template förväntar sig tools i OpenAI-format:
+FunctionGemmas Jinja-template förväntar sig tools wrappade i
+`{"type": "function", "function": {...}}`-skalet. Skickas tools in i flat
+format (utan wrappern) kraschar templaten med
+`'dict object' has no attribute 'function'`.
+
+`01_data-prep/action/prepare_data.ipynb` skriver tools i flat format för
+läsbarhet. Train-notebooken har därför `ensure_openai_tool_format()` som
+wrappar on-the-fly innan `apply_chat_template` anropas. Bakgrund:
+[`../WALKTHROUGH.md`](../WALKTHROUGH.md) Steg 01.
+
+Format-exempel:
 
 ```json
 {
@@ -64,11 +75,6 @@ FunctionGemmas Jinja-template förväntar sig tools i OpenAI-format:
   }
 }
 ```
-
-**Problem vi stötte på:** `01_data-prep/action/prepare_data.ipynb` genererade tools i flat format
-(utan `type`/`function` wrapper), vilket fick Jinja-templaten att krascha med
-`'dict object' has no attribute 'function'`. Lösning: `ensure_openai_tool_format()`
-i train-notebooken som wrappar flat → OpenAI-format on-the-fly.
 
 ### 4. Tool calls kan INTE skickas genom apply_chat_template
 
@@ -119,24 +125,12 @@ Optimizer: adamw_torch
 Precision: float32 (MPS krav)
 ```
 
-## Colab-notebook (train_colab.ipynb) – STATUS: EJ TESTAD
+## Colab-pipelinen
 
-Colab-notebooken (`02_training/action/train_colab.ipynb`) använder Unsloth och skiljer sig på flera sätt:
-
-- `FastLanguageModel.from_pretrained` istf AutoModelForCausalLM
-- `load_in_16bit=True` (CUDA fp16)
-- `SFTConfig` + `SFTTrainer` istf TrainingArguments + Trainer
-- `train_on_responses_only()` istf manuell label-maskning
-- `r=128, alpha=256` (mer VRAM på GPU)
-- `adamw_8bit` optimizer
-
-**KÄNT PROBLEM:** Colab-notebooken har troligen samma tool-format-bugg som
-Mac-versionen hade – `training_data.jsonl` har flat tools utan OpenAI-wrapper.
-Unsloths patchade tokenizer *kanske* hanterar det, men det behöver verifieras.
-
-**VIKTIGT FÖR NY CHATT:** Se punkt 3 och 4 ovan. Tool-formatet och hur
-function calls formateras i träningsdata är det svåraste. Referera till detta
-dokument.
+Colab-träningen har en egen guide: [`COLAB-TRAINING.md`](COLAB-TRAINING.md).
+Den dokumenterar Unsloth-stacken, parameter-skillnaderna (r=128 vs r=64,
+fp16 vs float32, adamw_8bit vs adamw_torch) och hur Colab hanterar
+label-maskning automatiskt via `train_on_responses_only()`.
 
 ## Resultat
 

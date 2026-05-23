@@ -1,5 +1,9 @@
 # FunctionGemma Action → vLLM Serving
 
+> **Konceptuell bakgrund** (varför vLLM istället för Ollama, jämförelsetabell)
+> finns i [`../WALKTHROUGH.md`](../WALKTHROUGH.md) Steg 03. Den här guiden är
+> *operativ*: kommandon, snippets, felsökning.
+
 Steg-för-steg-guide för att serva den fintränade modellen med
 [vLLM](https://docs.vllm.ai/) på en maskin med NVIDIA GPU.
 
@@ -278,22 +282,6 @@ print(json.dumps(result, indent=2))
 #   }
 # }
 ```
-
-## Jämförelse: vLLM vs Ollama
-
-| | Ollama | vLLM |
-|--|--------|------|
-| **Modellformat** | GGUF (kräver konvertering) | HuggingFace direkt |
-| **Special token-patch** | Ja (kritiskt) | Nej |
-| **GPU-krav** | Valfritt (CPU/MPS/CUDA) | NVIDIA CUDA (eller AMD ROCm) |
-| **Mac-stöd** | Ja | Nej |
-| **API-format** | Eget Ollama-API | OpenAI-kompatibelt |
-| **Concurrent requests** | Sekventiellt | Continuous batching |
-| **Dynamisk LoRA** | Nej | Ja (--enable-lora) |
-| **Kvantisering** | GGUF Q4/Q8 etc. | AWQ, GPTQ, FP8 |
-
-**Tumregel:** Ollama för lokal utveckling på Mac, vLLM för
-server-deployment med NVIDIA GPU.
 
 ## Felsökning
 

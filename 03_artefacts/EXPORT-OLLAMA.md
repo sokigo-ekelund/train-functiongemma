@@ -1,5 +1,9 @@
 # FunctionGemma Action → Ollama Export
 
+> **Konceptuell bakgrund** (varför merge, vad är kvantisering, varför
+> behövs tokenizer-patchen) finns i [`../WALKTHROUGH.md`](../WALKTHROUGH.md)
+> Steg 03. Den här guiden är *operativ*: kommandon, snippets, felsökning.
+
 Steg-för-steg-guide för att konvertera den fintränade LoRA-adaptern till en
 GGUF-modell som kan köras i Ollama.
 
@@ -58,7 +62,12 @@ för SentencePiece, vilket ger fel tokenizer-hash och missar specialtokens.
 
 ## Steg 3: Patcha special tokens (kritiskt!)
 
-FunctionGemma har 9 specialtokens som måste markeras som **CONTROL** i GGUF:
+FunctionGemma har 9 specialtokens som måste markeras som **CONTROL** i GGUF
+(typ 3), annars behandlar Ollama dem som vanlig text. Bakgrund och
+felsökningssymptom: [`../WALKTHROUGH.md`](../WALKTHROUGH.md) under
+*"Tokenizer-patchen — varför den behövs"*.
+
+Token-ID:n som måste patchas:
 
 | Token ID | Token | Funktion |
 |----------|-------|----------|
@@ -72,12 +81,9 @@ FunctionGemma har 9 specialtokens som måste markeras som **CONTROL** i GGUF:
 | 105 | `<start_of_turn>` | Start av turn (Gemma chat format) |
 | 106 | `<end_of_turn>` | Slut på turn |
 
-Dessa tokens definieras i SentencePiece-modellen men med `IsControl=False`
-(de är `USER_DEFINED`). GGUF-konverteraren (`convert_hf_to_gguf.py`) läser
-istället `added_tokens_decoder` i `tokenizer_config.json` för att avgöra
-tokentyp. Utan denna patch sätts de till NORMAL (typ 1), och llama.cpp/Ollama
-behandlar dem som vanlig text — de tokeniseras bokstav för bokstav istället
-för att matchas som hela kontroll-tokens.
+`convert_hf_to_gguf.py` läser `added_tokens_decoder` i
+`tokenizer_config.json` för att avgöra tokentyp. Patchen sätter
+`special: true` för alla nio.
 
 **Kör denna patch innan GGUF-konvertering:**
 
@@ -151,15 +157,15 @@ python llama.cpp/convert_hf_to_gguf.py 03_artefacts/action/merged-model \
 
 ### Storleksjämförelse
 
-| Format | Storlek | Kommentar |
-|--------|---------|-----------|
-| f32 | ~1.0 GB | Full precision, onödigt stort |
-| f16 | ~518 MB | Halv precision |
-| **Q8_0** | **~278 MB** | Rekommenderat — minimal kvalitetsförlust |
-| Q4_K_M | ~150 MB | Mer aggressiv kvantisering |
+| Format | Storlek |
+|--------|---------|
+| f32 | ca 1.0 GB |
+| f16 | ca 518 MB |
+| **Q8_0** | **ca 278 MB** ← rekommenderat |
+| Q4_K_M | ca 150 MB |
 
-**Rekommendation:** Q8_0 ger bäst balans mellan storlek och kvalitet för en
-270M-modell. Skillnaden mot f16 är i praktiken omärkbar.
+Vi kör Q8_0 av default. Resonemang om varför Q8_0 är säkert val för 270M:
+[`../WALKTHROUGH.md`](../WALKTHROUGH.md) under *"Vad är kvantisering"*.
 
 ## Steg 5: Importera i Ollama
 

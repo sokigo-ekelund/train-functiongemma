@@ -1,5 +1,9 @@
 # FunctionGemma 270M – Google Colab-träning med Unsloth
 
+> **Konceptuell bakgrund** (varför LoRA, vad är PEFT, hur ser pipelinen ut)
+> finns i [`../WALKTHROUGH.md`](../WALKTHROUGH.md). Den här guiden är
+> *teknisk referens* för dig som vill köra träningen på Colab.
+
 ## Sammanfattning
 
 Finträning av FunctionGemma 270M på Google Colab med Unsloth och CUDA GPU (T4).
@@ -54,20 +58,21 @@ Se `MAC-TRAINING.md` (samma mapp) för fullständig dokumentation av:
 | Optimizer | adamw_torch | adamw_8bit |
 | Gradient checkpointing | Nej | `"unsloth"` |
 
-### Buggar som fixats (jämfört med ursprunglig version)
+### Implementationsdetaljer värda att känna till
 
-1. **`ensure_openai_tool_format()` tillagd** — `01_data-prep/action/training_data.jsonl` har flat tool-format som
-   måste wrappas till OpenAI-format innan `apply_chat_template` anropas.
+1. **`ensure_openai_tool_format()` används** — `01_data-prep/action/training_data.jsonl`
+   har flat tool-format som wrappas till OpenAI-format innan
+   `apply_chat_template` anropas. Bakgrund: [`../WALKTHROUGH.md`](../WALKTHROUGH.md) Steg 01.
 
-2. **`format_example()` omskriven** — Assistant-meddelanden med `tool_calls` separeras ut
-   och function call-strängen byggs manuellt i FunctionGemma-format
-   (`<start_function_call>call:name{...}<end_function_call>`).
+2. **`format_example()` separerar tool calls manuellt** — Assistant-meddelanden
+   med `tool_calls` plockas ut och function call-strängen byggs manuellt i
+   FunctionGemma-format (`<start_function_call>call:name{...}<end_function_call>`).
 
-3. **trl-version avpinnad** — Borttagen `--no-deps trl==0.22.2` som kunde ge API-inkompatibilitet
-   med transformers 4.56.2. Låter Unsloth-installationen hantera rätt version.
+3. **trl-version pinnas inte** — Låter Unsloth-installationen hantera rätt
+   version, undviker API-inkompatibilitet med transformers 4.56.2.
 
-4. **Test-promptar fixade** — Använder `role: "developer"` (FunctionGemmas förväntade roll)
-   istället för `role: "system"`.
+4. **`role: "developer"` i test-promptar** — FunctionGemmas förväntade roll
+   för system-instruktioner, inte `role: "system"`.
 
 ## Träningsconfig
 
