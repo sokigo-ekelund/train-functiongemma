@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for demo_email.py"""
+"""Unit tests for smoke_test.py"""
 
 import io
 import json
@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest.mock import patch
 
-import demo_email
-from demo_email import (
+import smoke_test
+from smoke_test import (
     call_ollama,
     parse_function_call,
     print_email_preview,
@@ -231,39 +231,39 @@ class TestCallOllamaErrors(unittest.TestCase):
 
     def test_connection_refused_exits(self):
         """Calling a port where nothing listens should sys.exit with a message."""
-        original_url = demo_email.OLLAMA_URL
-        demo_email.OLLAMA_URL = "http://localhost:19999/api/generate"
+        original_url = smoke_test.OLLAMA_URL
+        smoke_test.OLLAMA_URL = "http://localhost:19999/api/generate"
         try:
             with self.assertRaises(SystemExit) as ctx:
                 call_ollama("test")
             self.assertIn("Could not connect", str(ctx.exception))
         finally:
-            demo_email.OLLAMA_URL = original_url
+            smoke_test.OLLAMA_URL = original_url
 
     def test_empty_response_field(self):
         """If the API returns JSON without 'response', we get an empty string."""
         handler_cls = _make_handler(200, {"model": "test"})
         server, port = _start_server(handler_cls)
-        original_url = demo_email.OLLAMA_URL
-        demo_email.OLLAMA_URL = f"http://localhost:{port}/api/generate"
+        original_url = smoke_test.OLLAMA_URL
+        smoke_test.OLLAMA_URL = f"http://localhost:{port}/api/generate"
         try:
             result = call_ollama("test")
             self.assertEqual(result, "")
         finally:
-            demo_email.OLLAMA_URL = original_url
+            smoke_test.OLLAMA_URL = original_url
             server.shutdown()
 
     def test_valid_response(self):
         raw = "<start_function_call>call:send_email{recipient:<escape>a@b.com<escape>}<end_function_call>"
         handler_cls = _make_handler(200, {"response": raw})
         server, port = _start_server(handler_cls)
-        original_url = demo_email.OLLAMA_URL
-        demo_email.OLLAMA_URL = f"http://localhost:{port}/api/generate"
+        original_url = smoke_test.OLLAMA_URL
+        smoke_test.OLLAMA_URL = f"http://localhost:{port}/api/generate"
         try:
             result = call_ollama("test")
             self.assertEqual(result, raw)
         finally:
-            demo_email.OLLAMA_URL = original_url
+            smoke_test.OLLAMA_URL = original_url
             server.shutdown()
 
 
@@ -281,8 +281,8 @@ class TestMain(unittest.TestCase):
             "body:<escape>Hello!<escape>}"
             "<end_function_call>"
         )
-        with patch.object(demo_email, "call_ollama", return_value=raw), \
-             patch("sys.argv", ["demo_email.py"]), \
+        with patch.object(smoke_test, "call_ollama", return_value=raw), \
+             patch("sys.argv", ["smoke_test.py"]), \
              patch("sys.stdout", io.StringIO()) as buf:
             main()
         output = buf.getvalue()
@@ -296,16 +296,16 @@ class TestMain(unittest.TestCase):
             "model:<escape>gpt-4<escape>}"
             "<end_function_call>"
         )
-        with patch.object(demo_email, "call_ollama", return_value=raw), \
-             patch("sys.argv", ["demo_email.py"]), \
+        with patch.object(smoke_test, "call_ollama", return_value=raw), \
+             patch("sys.argv", ["smoke_test.py"]), \
              patch("sys.stdout", io.StringIO()) as buf:
             main()
         output = buf.getvalue()
         self.assertIn("Function: call_ai_api", output)
 
     def test_main_no_function_call(self):
-        with patch.object(demo_email, "call_ollama", return_value="plain text"), \
-             patch("sys.argv", ["demo_email.py"]), \
+        with patch.object(smoke_test, "call_ollama", return_value="plain text"), \
+             patch("sys.argv", ["smoke_test.py"]), \
              patch("sys.stdout", io.StringIO()) as buf:
             main()
         output = buf.getvalue()
@@ -319,23 +319,23 @@ class TestMain(unittest.TestCase):
             "body:<escape>B<escape>}"
             "<end_function_call>"
         )
-        with patch.object(demo_email, "call_ollama", return_value=raw) as mock_ollama, \
-             patch("sys.argv", ["demo_email.py", "custom prompt"]), \
+        with patch.object(smoke_test, "call_ollama", return_value=raw) as mock_ollama, \
+             patch("sys.argv", ["smoke_test.py", "custom prompt"]), \
              patch("sys.stdout", io.StringIO()):
             main()
         mock_ollama.assert_called_once_with("custom prompt")
 
     def test_main_ollama_down(self):
-        original_url = demo_email.OLLAMA_URL
-        demo_email.OLLAMA_URL = "http://localhost:19999/api/generate"
+        original_url = smoke_test.OLLAMA_URL
+        smoke_test.OLLAMA_URL = "http://localhost:19999/api/generate"
         try:
-            with patch("sys.argv", ["demo_email.py"]), \
+            with patch("sys.argv", ["smoke_test.py"]), \
                  patch("sys.stdout", io.StringIO()), \
                  self.assertRaises(SystemExit) as ctx:
                 main()
             self.assertIn("Could not connect", str(ctx.exception))
         finally:
-            demo_email.OLLAMA_URL = original_url
+            smoke_test.OLLAMA_URL = original_url
 
 
 # ---------------------------------------------------------------------------

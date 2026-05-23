@@ -1,4 +1,4 @@
-# FunctionGemma Sidecar → vLLM Serving
+# FunctionGemma Action → vLLM Serving
 
 Steg-för-steg-guide för att serva den fintränade modellen med
 [vLLM](https://docs.vllm.ai/) på en maskin med NVIDIA GPU.
@@ -7,8 +7,8 @@ Steg-för-steg-guide för att serva den fintränade modellen med
 
 ```
 LoRA adapter (.safetensors)
-    ↓  export_to_ollama.py (merge_and_unload)   ← samma steg som Ollama
-Full HuggingFace-modell (merged-model/)
+    ↓  02_training/export_to_ollama.py (merge_and_unload)   ← samma steg som Ollama
+Full HuggingFace-modell (03_artefacts/action/merged-model/)
     ↓  kopiera till GPU-maskin
     ↓  vllm serve
 OpenAI-kompatibelt API (port 8000)
@@ -22,8 +22,8 @@ special token-patch — vLLM använder HuggingFace-tokenizern direkt.
 - Linux-maskin med **NVIDIA GPU** (CUDA 12.1+)
 - Python 3.10+
 - ~2 GB diskutrymme för modellen
-- En tränad LoRA-adapter i `training/tasks/aktor/adapter-mac/` eller
-  `training/tasks/aktor/adapter-colab/`
+- En tränad LoRA-adapter i `03_artefacts/action/adapter-mac/` eller
+  `03_artefacts/action/adapter-colab/`
 
 **OBS:** vLLM stödjer inte Apple Silicon (MPS). För lokal Mac-körning,
 använd Ollama istället (se `EXPORT-OLLAMA.md`).
@@ -39,10 +39,10 @@ source .venv/bin/activate
 pip install torch transformers peft safetensors sentencepiece protobuf
 
 # Merga — välj --adapter mac eller colab (kör från repo-roten)
-python training/export_to_ollama.py --adapter mac
+python 02_training/export_to_ollama.py --adapter mac
 ```
 
-Detta skapar `merged-model/` med den fullständiga modellen i HuggingFace-format.
+Detta skapar `03_artefacts/action/merged-model/` med den fullständiga modellen i HuggingFace-format.
 
 ## Steg 2: Kopiera chat template
 
@@ -51,19 +51,19 @@ FunctionGemmas nativa specialtoken-format. Den finns redan sparad av
 tränings-notebooken:
 
 ```bash
-cp training/tasks/aktor/adapter-mac/chat_template.jinja merged-model/
+cp 03_artefacts/action/adapter-mac/chat_template.jinja 03_artefacts/action/merged-model/
 ```
 
 ## Steg 3: Kopiera till GPU-maskinen
 
-Kopiera hela `merged-model/`-katalogen till din GPU-maskin:
+Kopiera hela `03_artefacts/action/merged-model/`-katalogen till din GPU-maskin:
 
 ```bash
 # Exempel med rsync
-rsync -avz merged-model/ user@gpu-server:~/functiongemma-sidecar/
+rsync -avz 03_artefacts/action/merged-model/ user@gpu-server:~/functiongemma-action/
 
 # Eller med scp
-scp -r merged-model/ user@gpu-server:~/functiongemma-sidecar/
+scp -r 03_artefacts/action/merged-model/ user@gpu-server:~/functiongemma-action/
 ```
 
 ### Alternativ: Pusha till HuggingFace Hub
@@ -75,8 +75,8 @@ from huggingface_hub import HfApi
 
 api = HfApi()
 api.upload_folder(
-    folder_path="merged-model",
-    repo_id="ditt-användarnamn/functiongemma-sidecar",
+    folder_path="03_artefacts/action/merged-model",
+    repo_id="ditt-användarnamn/functiongemma-action",
     repo_type="model",
 )
 ```
@@ -100,8 +100,8 @@ python -c "import torch; print(f'CUDA: {torch.cuda.is_available()}, GPU: {torch.
 ### Alternativ A: Mergad modell (rekommenderat)
 
 ```bash
-vllm serve ~/functiongemma-sidecar/ \
-    --chat-template ~/functiongemma-sidecar/chat_template.jinja \
+vllm serve ~/functiongemma-action/ \
+    --chat-template ~/functiongemma-action/chat_template.jinja \
     --host 0.0.0.0 \
     --port 8000 \
     --dtype float16
@@ -115,20 +115,23 @@ LoRA-varianter på samma basmodell.
 
 ```bash
 # Kopiera LoRA-adaptern till GPU-maskinen
-rsync -avz training/tasks/aktor/adapter-mac/ user@gpu-server:~/functiongemma-lora/
+rsync -avz 03_artefacts/action/adapter-mac/ user@gpu-server:~/functiongemma-action-lora/
 
 # Starta med --enable-lora
 vllm serve unsloth/functiongemma-270m-it \
     --enable-lora \
-    --lora-modules functiongemma-sidecar=~/functiongemma-lora/ \
-    --chat-template ~/functiongemma-lora/chat_template.jinja \
+    --lora-modules functiongemma-action=~/functiongemma-action-lora/ \
+    --chat-template ~/functiongemma-action-lora/chat_template.jinja \
     --host 0.0.0.0 \
     --port 8000
 ```
 
-Detta är också mönstret för att serva **flera tasks samtidigt**: ladda upp `training/tasks/aktor/adapter-mac/` och `training/tasks/router/adapter-mac/` (när tasken finns) som separata `--lora-modules` och välj rätt via `model`-fältet i request:en.
+Detta är också mönstret för att serva **flera modeller samtidigt**: ladda upp
+`03_artefacts/action/adapter-mac/` och `03_artefacts/router/adapter-mac/` (när
+router-modellen finns) som separata `--lora-modules` och välj rätt via
+`model`-fältet i request:en.
 
-Med detta alternativ anger du `"model": "functiongemma-sidecar"` i
+Med detta alternativ anger du `"model": "functiongemma-action"` i
 API-anropen för att aktivera LoRA-adaptern.
 
 ## Steg 6: Testa
@@ -137,7 +140,7 @@ API-anropen för att aktivera LoRA-adaptern.
 
 ```bash
 curl -s http://gpu-server:8000/v1/completions -d '{
-  "model": "functiongemma-sidecar",
+  "model": "functiongemma-action",
   "prompt": "<start_of_turn>user\nSend email to anna@example.com about the meeting<end_of_turn>\n<start_of_turn>model\n",
   "max_tokens": 200,
   "stop": ["<end_of_turn>", "<end_function_call>"],
@@ -151,7 +154,7 @@ curl -s http://gpu-server:8000/v1/completions -d '{
 curl -s http://gpu-server:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-  "model": "functiongemma-sidecar",
+  "model": "functiongemma-action",
   "messages": [
     {
       "role": "system",
@@ -196,7 +199,7 @@ Förväntad output i `choices[0].message.content`:
 ```bash
 # AI API-anrop
 curl -s http://gpu-server:8000/v1/chat/completions -d '{
-  "model": "functiongemma-sidecar",
+  "model": "functiongemma-action",
   "messages": [
     {"role": "system", "content": "You are a helpful assistant that can call functions."},
     {"role": "user", "content": "Use GPT-4 to write a poem about cats"}
@@ -208,7 +211,7 @@ curl -s http://gpu-server:8000/v1/chat/completions -d '{
 
 # Chain-funktion
 curl -s http://gpu-server:8000/v1/chat/completions -d '{
-  "model": "functiongemma-sidecar",
+  "model": "functiongemma-action",
   "messages": [
     {"role": "system", "content": "You are a helpful assistant that can call functions."},
     {"role": "user", "content": "Använd Claude för att skriva en rapport och skicka den till erik@test.se"}
@@ -310,9 +313,9 @@ Kontrollera att:
 
 ### "Model architecture not supported"
 
-Verifiera att `merged-model/config.json` har `"model_type": "gemma2"`
-(eller `"gemma"`). vLLM stödjer båda via `GemmaForCausalLM` /
-`Gemma2ForCausalLM`.
+Verifiera att `03_artefacts/action/merged-model/config.json` har
+`"model_type": "gemma2"` (eller `"gemma"`). vLLM stödjer båda via
+`GemmaForCausalLM` / `Gemma2ForCausalLM`.
 
 ### Chat template-fel
 
@@ -330,7 +333,7 @@ registreras.
 ## Filöversikt — vad som behövs på GPU-maskinen
 
 ```
-~/functiongemma-sidecar/          # = merged-model/ (kopierad)
+~/functiongemma-action/           # = 03_artefacts/action/merged-model/ (kopierad)
 ├── model.safetensors             # Modellvikter (~518 MB i float32)
 ├── config.json                   # Modellarkitektur
 ├── tokenizer.model               # SentencePiece-tokenizer

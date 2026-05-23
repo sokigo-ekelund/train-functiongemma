@@ -1,4 +1,4 @@
-# FunctionGemma Sidecar → Ollama Export
+# FunctionGemma Action → Ollama Export
 
 Steg-för-steg-guide för att konvertera den fintränade LoRA-adaptern till en
 GGUF-modell som kan köras i Ollama.
@@ -7,13 +7,13 @@ GGUF-modell som kan köras i Ollama.
 
 ```
 LoRA adapter (.safetensors)
-    ↓  export_to_ollama.py (merge_and_unload)
-Full HuggingFace-modell (merged-model/)
+    ↓  02_training/export_to_ollama.py (merge_and_unload)
+Full HuggingFace-modell (03_artefacts/action/merged-model/)
     ↓  patch tokenizer_config.json (special tokens)
     ↓  convert_hf_to_gguf.py --outtype q8_0
-GGUF-fil (278 MB, Q8_0)
-    ↓  ollama create -f Modelfile
-Ollama-modell (redo att köra)
+GGUF-fil (~278 MB, Q8_0)
+    ↓  ollama create -f 02_training/action/Modelfile
+Ollama-modell (functiongemma-action — redo att köra)
 ```
 
 ## Förutsättningar
@@ -21,8 +21,8 @@ Ollama-modell (redo att köra)
 - Python 3.10+
 - Ollama installerat (`brew install ollama` eller [ollama.com](https://ollama.com))
 - ~2 GB diskutrymme (temporärt under konvertering)
-- En tränad LoRA-adapter i `training/tasks/aktor/adapter-mac/` eller
-  `training/tasks/aktor/adapter-colab/`
+- En tränad LoRA-adapter i `03_artefacts/action/adapter-mac/` eller
+  `03_artefacts/action/adapter-colab/`
 
 ## Steg 1: Merga LoRA-adapter till full modell
 
@@ -33,10 +33,10 @@ source .venv/bin/activate
 pip install torch transformers peft safetensors sentencepiece protobuf
 
 # Merga — välj --adapter mac eller colab (kör från repo-roten)
-python training/export_to_ollama.py --adapter mac
+python 02_training/export_to_ollama.py --adapter mac
 ```
 
-Detta skapar `merged-model/` med den fullständiga modellen i HuggingFace-format.
+Detta skapar `03_artefacts/action/merged-model/` med den fullständiga modellen i HuggingFace-format.
 
 **Viktigt:** Scriptet laddar basmodellen i `float32` (inte `float16`) eftersom
 Mac-träningen kördes i float32. Att merga i float16 ger numerisk instabilitet
@@ -45,12 +45,12 @@ Mac-träningen kördes i float32. Att merga i float16 ger numerisk instabilitet
 ## Steg 2: Kopiera tokenizer-filer
 
 `export_to_ollama.py` sparar `tokenizer.model` och `tokenizer_config.json`,
-men du behöver även se till att dessa filer finns i `merged-model/`:
+men du behöver även se till att dessa filer finns i `03_artefacts/action/merged-model/`:
 
 ```bash
-cp training/tasks/aktor/adapter-mac/tokenizer.model merged-model/
-cp training/tasks/aktor/adapter-mac/special_tokens_map.json merged-model/
-cp training/tasks/aktor/adapter-mac/added_tokens.json merged-model/
+cp 03_artefacts/action/adapter-mac/tokenizer.model       03_artefacts/action/merged-model/
+cp 03_artefacts/action/adapter-mac/special_tokens_map.json 03_artefacts/action/merged-model/
+cp 03_artefacts/action/adapter-mac/added_tokens.json     03_artefacts/action/merged-model/
 ```
 
 Utan dessa filer fallbackar GGUF-konverteraren till en BPE-tokenizer istället
@@ -96,7 +96,7 @@ SPECIAL_TOKENS = {
     106: "<end_of_turn>",
 }
 
-with open("merged-model/tokenizer_config.json") as f:
+with open("03_artefacts/action/merged-model/tokenizer_config.json") as f:
     config = json.load(f)
 
 decoder = config.get("added_tokens_decoder", {})
@@ -111,7 +111,7 @@ for tid, content in SPECIAL_TOKENS.items():
     }
 config["added_tokens_decoder"] = decoder
 
-with open("merged-model/tokenizer_config.json", "w") as f:
+with open("03_artefacts/action/merged-model/tokenizer_config.json", "w") as f:
     json.dump(config, f, indent=2, ensure_ascii=False)
 ```
 
@@ -122,7 +122,7 @@ Efter GGUF-konvertering kan man verifiera med:
 ```python
 import gguf
 
-reader = gguf.GGUFReader("functiongemma-sidecar-Q8_0.gguf")
+reader = gguf.GGUFReader("03_artefacts/action/functiongemma-action-Q8_0.gguf")
 types_field = reader.fields["tokenizer.ggml.token_type"]
 tokens_field = reader.fields["tokenizer.ggml.tokens"]
 
@@ -144,9 +144,9 @@ Konverteringsscriptet stödjer Q8_0 direkt — inget behov av att bygga
 llama.cpp med cmake:
 
 ```bash
-python llama.cpp/convert_hf_to_gguf.py merged-model \
+python llama.cpp/convert_hf_to_gguf.py 03_artefacts/action/merged-model \
     --outtype q8_0 \
-    --outfile functiongemma-sidecar-Q8_0.gguf
+    --outfile 03_artefacts/action/functiongemma-action-Q8_0.gguf
 ```
 
 ### Storleksjämförelse
@@ -163,25 +163,26 @@ python llama.cpp/convert_hf_to_gguf.py merged-model \
 
 ## Steg 5: Importera i Ollama
 
-Aktör-tasken har en färdig `training/tasks/aktor/Modelfile`. Den pekar på
-`./functiongemma-sidecar-Q8_0.gguf` (relativt arbetsmappen) och innehåller chat-template, stop-tokens
-och system-prompt med alla tre tool-deklarationer.
+Action-modellen har en färdig `02_training/action/Modelfile`. Den pekar på
+`../../03_artefacts/action/functiongemma-action-Q8_0.gguf` (relativt Modelfile)
+och innehåller chat-template, stop-tokens och system-prompt med alla tre
+tool-deklarationer.
 
 ```bash
-ollama create functiongemma-sidecar -f training/tasks/aktor/Modelfile
+ollama create functiongemma-action -f 02_training/action/Modelfile
 ```
 
 ## Steg 6: Testa
 
 ```bash
 # Engelska (fungerar bäst)
-ollama run functiongemma-sidecar "Send email to anna@example.com about the meeting moved to 3pm"
+ollama run functiongemma-action "Send email to anna@example.com about the meeting moved to 3pm"
 
 # AI API-anrop
-ollama run functiongemma-sidecar "Use GPT-4 to write a poem about cats"
+ollama run functiongemma-action "Use GPT-4 to write a poem about cats"
 
 # Chain-funktion (svenska)
-ollama run functiongemma-sidecar "Använd Claude för att skriva en rapport och skicka den till erik@test.se"
+ollama run functiongemma-action "Använd Claude för att skriva en rapport och skicka den till erik@test.se"
 ```
 
 Förväntad output (exempel):
@@ -194,7 +195,7 @@ Förväntad output (exempel):
 
 ```bash
 curl -s http://localhost:11434/api/generate -d '{
-  "model": "functiongemma-sidecar",
+  "model": "functiongemma-action",
   "prompt": "Send email to anna@example.com about the meeting moved to 3pm",
   "stream": false
 }' | python3 -m json.tool
@@ -202,9 +203,9 @@ curl -s http://localhost:11434/api/generate -d '{
 
 ## Modelfile-anpassning
 
-`training/tasks/aktor/Modelfile` innehåller:
+`02_training/action/Modelfile` innehåller:
 
-- **FROM** — Sökväg till GGUF-filen
+- **FROM** — Sökväg till GGUF-filen (relativ från Modelfile)
 - **TEMPLATE** — Gemma 3-format med `<start_of_turn>` / `<end_of_turn>`
 - **SYSTEM** — Alla tre tool-deklarationer i FunctionGemmas nativa format
 - **PARAMETER stop** — Stoppar generering vid `<end_of_turn>` och `<end_function_call>`
@@ -213,15 +214,17 @@ curl -s http://localhost:11434/api/generate -d '{
 
 ### Anpassa tools
 
-Redigera `SYSTEM`-blocket i `training/tasks/aktor/Modelfile` för att ändra tillgängliga tools. Varje
-tool wrappas i `<start_function_declaration>` / `<end_function_declaration>` med
-FunctionGemmas specifika format:
+Redigera `SYSTEM`-blocket i `02_training/action/Modelfile` för att ändra
+tillgängliga tools. Varje tool wrappas i `<start_function_declaration>` /
+`<end_function_declaration>` med FunctionGemmas specifika format:
 
 ```
 <start_function_declaration>declaration:funktionsnamn{description:<escape>Beskrivning<escape>,parameters:{properties:{param1:{description:<escape>Beskrivning<escape>,type:<escape>STRING<escape>}},required:[<escape>param1<escape>],type:<escape>OBJECT<escape>}}<end_function_declaration>
 ```
 
-Se `MAC-TRAINING.md` avsnitt 3 för formatdetaljer. Nya tasks (t.ex. `training/tasks/router/`) får sin egen `Modelfile` med tillämpningens egna verktygsdeklarationer.
+Se `../02_training/MAC-TRAINING.md` avsnitt 3 för formatdetaljer. Nya modeller
+(t.ex. en framtida `router`) får sin egen `Modelfile` under
+`02_training/<modell>/Modelfile` med tillämpningens egna verktygsdeklarationer.
 
 ## Felsökning
 
@@ -241,13 +244,13 @@ type=3 (CONTROL).
 ### "model not found" vid ollama create
 
 Kontrollera att GGUF-filens sökväg i `Modelfile` (`FROM`-raden) är korrekt
-relativt till var du kör kommandot.
+relativt till var Modelfile-filen ligger. Standard är `../../03_artefacts/action/...`.
 
 ### RuntimeError: probability tensor contains inf/nan
 
 Basmodellen har tränats i float32 på Mac. Om du laddar i float16 vid merge
 kan viktvärdena overflow:a. Lösning: använd `dtype=torch.float32` i
-`export_to_ollama.py` (redan satt som default).
+`02_training/export_to_ollama.py` (redan satt som default).
 
 ### Tokenizer-varningar vid GGUF-konvertering
 
@@ -256,21 +259,22 @@ ofarliga — det är just patchen från Steg 3 som träder i kraft.
 
 ### BPE pre-tokenizer was not recognized
 
-Saknade SentencePiece-filer i `merged-model/`. Se [Steg 2](#steg-2-kopiera-tokenizer-filer).
+Saknade SentencePiece-filer i `03_artefacts/action/merged-model/`. Se [Steg 2](#steg-2-kopiera-tokenizer-filer).
 
 ## Filöversikt efter export
 
 ```
 train-functiongemma/
-├── merged-model/                            # Full HF-modell (mellansteg, gitignored)
-│   ├── model.safetensors
-│   ├── config.json
-│   ├── tokenizer.model
-│   ├── tokenizer_config.json               # Patchad med added_tokens_decoder
-│   ├── special_tokens_map.json
-│   └── added_tokens.json
-├── functiongemma-sidecar-Q8_0.gguf         # Slutprodukt, ~278 MB (gitignored)
-├── training/
-│   ├── export_to_ollama.py                  # Merge-script
-│   └── tasks/aktor/Modelfile                # Ollama-konfiguration för aktör-tasken
+├── 03_artefacts/action/
+│   ├── merged-model/                              # Full HF-modell (mellansteg, gitignored)
+│   │   ├── model.safetensors
+│   │   ├── config.json
+│   │   ├── tokenizer.model
+│   │   ├── tokenizer_config.json                 # Patchad med added_tokens_decoder
+│   │   ├── special_tokens_map.json
+│   │   └── added_tokens.json
+│   └── functiongemma-action-Q8_0.gguf            # Slutprodukt, ~278 MB (gitignored)
+└── 02_training/
+    ├── export_to_ollama.py                        # Merge-script
+    └── action/Modelfile                           # Ollama-konfiguration för action-modellen
 ```

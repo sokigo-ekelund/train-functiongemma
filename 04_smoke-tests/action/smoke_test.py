@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """
-Demo: Call functiongemma-sidecar via Ollama and display the generated email.
+Smoke test: Call functiongemma-action via Ollama and display the generated email.
+
+Verifies end-to-end that the trained action model is loaded in Ollama and emits
+a parseable function call. Intended as a quick sanity check after import; the
+interactive Streamlit demo lives under 05_demo/.
 
 Usage:
-    python demo_email.py
-    python demo_email.py "Skicka mail till erik@test.se om att mötet flyttats till kl 15"
+    python 04_smoke-tests/action/smoke_test.py
+    python 04_smoke-tests/action/smoke_test.py "Skicka mail till erik@test.se om att mötet flyttats till kl 15"
 """
 
 import json
@@ -15,7 +19,7 @@ import urllib.error
 import urllib.request
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL = "functiongemma-sidecar"
+MODEL = "functiongemma-action"
 DEFAULT_PROMPT = "Send email to anna@example.com about the meeting moved to 3pm"
 
 

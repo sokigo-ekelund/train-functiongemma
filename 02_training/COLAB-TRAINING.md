@@ -18,16 +18,16 @@ Modellen lär sig tre custom functions: `send_email`, `call_ai_api`, `chain_ai_t
 
 | Fil | Beskrivning |
 |-----|------------|
-| `../tasks/aktor/prepare_data.ipynb` | Genererar `training/tasks/aktor/training_data.jsonl` (45 exempel, 3 functions) |
-| `../tasks/aktor/training_data.jsonl` | Träningsdata i JSONL-format |
-| `../tasks/aktor/train_colab.ipynb` | Träning på Colab med Unsloth (denna guide) |
-| `../tasks/aktor/train_mac.ipynb` | Alternativ: träning på Mac med PEFT |
+| `../01_data-prep/action/prepare_data.ipynb` | Genererar `01_data-prep/action/training_data.jsonl` (45 exempel, 3 functions) |
+| `../01_data-prep/action/training_data.jsonl` | Träningsdata i JSONL-format |
+| `action/train_colab.ipynb` | Träning på Colab med Unsloth (denna guide) |
+| `action/train_mac.ipynb` | Alternativ: träning på Mac med PEFT |
 
 ## Så här kör du
 
-1. Öppna `training/tasks/aktor/train_colab.ipynb` i Google Colab
+1. Öppna `02_training/action/train_colab.ipynb` i Google Colab
 2. Runtime > Change runtime type > **T4 GPU**
-3. Ladda upp `training/tasks/aktor/training_data.jsonl` till Colabs Files-panel (eller använd `files.upload()`)
+3. Ladda upp `01_data-prep/action/training_data.jsonl` till Colabs Files-panel (eller använd `files.upload()`)
 4. Kör alla celler uppifrån och ned
 
 ## Kritiska insikter
@@ -56,7 +56,7 @@ Se `MAC-TRAINING.md` (samma mapp) för fullständig dokumentation av:
 
 ### Buggar som fixats (jämfört med ursprunglig version)
 
-1. **`ensure_openai_tool_format()` tillagd** — `training/tasks/aktor/training_data.jsonl` har flat tool-format som
+1. **`ensure_openai_tool_format()` tillagd** — `01_data-prep/action/training_data.jsonl` har flat tool-format som
    måste wrappas till OpenAI-format innan `apply_chat_template` anropas.
 
 2. **`format_example()` omskriven** — Assistant-meddelanden med `tool_calls` separeras ut
@@ -84,4 +84,4 @@ Gradient checkpointing: unsloth
 
 ## Output
 
-LoRA-adapter sparas i `functiongemma-sidecar-lora/` (relativt till notebooken på Colab) och kan laddas ned som zip. Lägg den i `training/tasks/aktor/adapter-colab/` lokalt för att kunna köra `python training/export_to_ollama.py --adapter colab`.
+LoRA-adapter sparas i `functiongemma-action-lora/` (relativt till notebooken på Colab) och kan laddas ned som zip. Packa upp den i `03_artefacts/action/adapter-colab/` lokalt för att kunna köra `python 02_training/export_to_ollama.py --adapter colab`.

@@ -1,12 +1,13 @@
-# Modelfile for FunctionGemma 270M Sidecar (fine-tuned with custom tools)
+# Modelfile for FunctionGemma 270M Action model (fine-tuned with custom tools)
 #
-# Usage:
-#   ollama create functiongemma-sidecar -f Modelfile
-#   ollama run functiongemma-sidecar
+# Usage (from the repo root):
+#   ollama create functiongemma-action -f 02_training/action/Modelfile
+#   ollama run functiongemma-action
 #
-# Update the FROM path to point to your GGUF file:
+# The FROM path below is resolved relative to this Modelfile.
+# Generated GGUF artefacts live in 03_artefacts/action/ (gitignored).
 
-FROM ./functiongemma-sidecar-Q8_0.gguf
+FROM ../../03_artefacts/action/functiongemma-action-Q8_0.gguf
 
 # FunctionGemma uses Gemma 3's chat format with special function-calling tokens.
 # The template below matches the format the model was trained on.

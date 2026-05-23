@@ -1,4 +1,4 @@
-# Model artifacts
+# Model artifacts (genereras av träning/export, hör inte hemma i repot)
 *.gguf
 *.safetensors
 *.bin
@@ -6,9 +6,16 @@
 tokenizer.json
 tokenizer.model
 tokenizer_config.json
-merged-model/
-merged-model-f32/
-tasks/*/outputs/
+03_artefacts/*/merged-model/
+03_artefacts/*/*.gguf
+
+# Stale artefakter från tidigare layout (innan pipeline-omstruktureringen)
+/merged-model/
+/merged-model-f32/
+/*.gguf
+
+# Trainer-checkpoints (skapas av train_*.ipynb)
+02_training/*/outputs/
 
 # External repos
 llama.cpp/
