@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FunctionGemma 270M — En aktionsmodell på 278 MB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #faf9f5;
+    --bg-warm: #f5f1e8;
+    --bg-card: #ffffff;
+    --ink: #181818;
+    --ink-soft: #2c2926;
+    --muted: #6f6f6f;
+    --line: #e5dfd2;
+    --line-soft: #efeae0;
+    --accent: #cc785c;
+    --accent-soft: #e7b9a8;
+    --accent-bg: #f7e4dc;
+    --code-bg: #1a1a1a;
+    --code-ink: #f5f1e8;
+    --serif: "Fraunces", "Tiempos Headline", Georgia, "Times New Roman", serif;
+    --sans: "Inter", "Styrene B", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 18px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* === Slide layout === */
+  .deck {
+    scroll-snap-type: y mandatory;
+    overflow-y: scroll;
+    height: 100vh;
+  }
+
+  .slide {
+    scroll-snap-align: start;
+    min-height: 100vh;
+    padding: 5vh 8vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .slide-inner {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .slide-num {
+    position: absolute;
+    bottom: 2rem;
+    right: 3rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .slide-tag {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+  }
+
+  /* === Typography === */
+  h1, h2, h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1.05;
+    margin-bottom: 1.5rem;
+    font-weight: 300;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    line-height: 1.1;
+    margin-bottom: 2rem;
+    font-weight: 400;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+
+  p {
+    color: var(--ink-soft);
+    margin-bottom: 1rem;
+    max-width: 65ch;
+  }
+
+  .lead {
+    font-size: 1.35rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    max-width: 50ch;
+    margin-bottom: 2rem;
+  }
+
+  .subtle {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  em {
+    color: var(--accent);
+    font-style: italic;
+    font-family: var(--serif);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  code {
+    font-family: var(--mono);
+    background: var(--bg-warm);
+    color: var(--ink);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-size: 0.9em;
+    border: 1px solid var(--line);
+  }
+
+  /* === Hero / Title slide === */
+  .hero {
+    background: var(--bg-warm);
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    right: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, var(--accent-bg) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero .slide-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 2rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    line-height: 1;
+    margin-bottom: 2rem;
+  }
+
+  .hero h1 .accent {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 3rem;
+    margin-top: 4rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .hero-meta .label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  .hero-meta .value {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    color: var(--ink);
+  }
+
+  /* === Two-column layout === */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; gap: 2.5rem; }
+  }
+
+  /* === Card grid === */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.75rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-soft);
+  }
+
+  .card-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--accent-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    color: var(--accent);
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .card h3 {
+    font-size: 1.1rem;
+    font-family: var(--sans);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .card p {
+    font-size: 0.95rem;
+    margin-bottom: 0;
+    color: var(--muted);
+  }
+
+  /* === Stats === */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2rem;
+    margin-top: 3rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .stat .num {
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 5vw, 3.75rem);
+    font-weight: 300;
+    color: var(--accent);
+    line-height: 1;
+    display: block;
+  }
+
+  .stat .label {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
+  /* === Pipeline === */
+  .pipeline {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .pipeline-step {
+    flex: 1;
+    min-width: 140px;
+    padding: 1.25rem 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    position: relative;
+    text-align: center;
+  }
+
+  .pipeline-step:not(:last-child) {
+    border-right: none;
+  }
+
+  .pipeline-step:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+
+  .pipeline-step:last-child {
+    border-radius: 0 8px 8px 0;
+  }
+
+  .pipeline-step .num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  .pipeline-step .name {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    color: var(--ink);
+    margin-bottom: 0.25rem;
+  }
+
+  .pipeline-step .desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  /* === Stack table === */
+  .stack-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2rem;
+  }
+
+  .stack-table tr {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stack-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .stack-table td {
+    padding: 1rem 0.5rem;
+    vertical-align: top;
+  }
+
+  .stack-table td:first-child {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    width: 30%;
+    padding-right: 1.5rem;
+  }
+
+  .stack-table td:last-child {
+    color: var(--ink-soft);
+  }
+
+  .stack-table strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* === Compare === */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 700px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+
+  .compare-col {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 2rem;
+  }
+
+  .compare-col.highlight {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, #fff 0%, var(--accent-bg) 200%);
+  }
+
+  .compare-col h3 {
+    font-family: var(--sans);
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .compare-col.highlight h3 {
+    color: var(--accent);
+  }
+
+  .compare-col ul {
+    list-style: none;
+    margin-top: 1rem;
+  }
+
+  .compare-col li {
+    padding: 0.4rem 0;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .compare-col li:last-child { border-bottom: none; }
+
+  /* === Ingredient grid === */
+  .ingredient-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 800px) {
+    .ingredient-grid { grid-template-columns: 1fr; }
+  }
+
+  .ingredient-group {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+  }
+
+  .ingredient-group .group-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+
+  .ingredient-group h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    color: var(--ink);
+  }
+
+  .ingredient {
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .ingredient:first-of-type {
+    border-top: none;
+  }
+
+  .ingredient .pkg {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 0.2rem;
+  }
+
+  .ingredient .role {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  /* === Code block === */
+  .code-block {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+  }
+
+  .code-block .comment { color: #88847a; }
+  .code-block .accent { color: #e7b9a8; }
+  .code-block .kw { color: #cc785c; }
+
+  /* === Bullet list === */
+  .clean-list {
+    list-style: none;
+    margin-top: 1.5rem;
+  }
+
+  .clean-list li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    color: var(--ink-soft);
+  }
+
+  .clean-list li:last-child { border-bottom: none; }
+
+  .clean-list .marker {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-top: 0.35rem;
+    flex-shrink: 0;
+    min-width: 1.5rem;
+  }
+
+  /* === Final slide === */
+  .final {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .final h1, .final h2, .final h3 {
+    color: var(--bg);
+  }
+
+  .final h1 .accent {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .final p, .final .subtle {
+    color: rgba(245, 241, 232, 0.7);
+  }
+
+  .final code {
+    background: rgba(245, 241, 232, 0.1);
+    color: var(--bg);
+    border-color: rgba(245, 241, 232, 0.2);
+  }
+
+  .final .slide-tag {
+    color: var(--accent-soft);
+  }
+
+  .final .slide-num {
+    color: rgba(245, 241, 232, 0.4);
+  }
+
+  /* === Progress dots === */
+  .nav {
+    position: fixed;
+    right: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 100;
+  }
+
+  .nav button {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: none;
+    background: var(--line);
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.2s ease;
+  }
+
+  .nav button:hover {
+    background: var(--muted);
+    transform: scale(1.3);
+  }
+
+  .nav button.active {
+    background: var(--accent);
+    width: 6px;
+    height: 18px;
+    border-radius: 3px;
+  }
+
+  /* Help footer */
+  .help {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    z-index: 100;
+    letter-spacing: 0.05em;
+    user-select: none;
+  }
+
+  .help kbd {
+    display: inline-block;
+    padding: 0.1rem 0.35rem;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink);
+    margin: 0 0.1rem;
+  }
+
+  .final ~ .help { display: none; }
+
+  /* Annotations */
+  .annot {
+    margin-top: 2rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--accent);
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-style: italic;
+    font-family: var(--serif);
+  }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .slide { padding: 4vh 6vw; }
+    .hero-meta { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ======== Slide 1: Hero ======== -->
+  <section class="slide hero">
+    <div class="slide-inner">
+      <div class="hero-eyebrow">FunctionGemma 270M · Fine-tuning</div>
+      <h1>En aktionsmodell på <span class="accent">278 MB</span>,<br/>tränad på en eftermiddag.</h1>
+      <p class="lead">Vi tar en pyttesmå språkmodell och lär den att göra exakt en sak — producera function calls till tre lokala verktyg. Inget moln. Ingen GPU. Ingen API-faktura.</p>
+
+      <div class="hero-meta">
+        <div>
+          <span class="label">Modell</span>
+          <span class="value">FunctionGemma 270M (IT)</span>
+        </div>
+        <div>
+          <span class="label">Teknik</span>
+          <span class="value">LoRA-SFT på MPS</span>
+        </div>
+        <div>
+          <span class="label">Output</span>
+          <span class="value">GGUF Q8_0 → Ollama</span>
+        </div>
+      </div>
+    </div>
+    <span class="slide-num">01 / 10</span>
+  </section>
+
+  <!-- ======== Slide 2: Vad ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Vad har vi tränat?</div>
+      <h2>En 270 miljoner parametrar stor specialist —<br/><em>inte</em> en chattbot.</h2>
+
+      <div class="two-col">
+        <div>
+          <p>Basmodellen är Googles <strong>FunctionGemma 270M (IT)</strong> — en pytteliten variant av Gemma 3, specifikt instruktionstränad för att svara med function calls istället för fri text.</p>
+          <p>Vi finjusterar den med <strong>LoRA</strong> så att den lär sig <em>exakt tre verktyg</em>: skicka mejl, anropa en AI-API och kedja de två. Allt annat avstår den från.</p>
+          <div class="annot">Inget tjafs. Inget hallucinerande. Bara strukturerad output som ett kringliggande system kan köra deterministiskt.</div>
+        </div>
+        <div>
+          <div class="code-block">
+<span class="comment"># Användarprompt:</span>
+"Mejla anna@ex.com om mötet imorgon"
+
+<span class="comment"># Modellens svar (rå text):</span>
+<span class="kw">&lt;start_function_call&gt;</span>call:send_email{
+  recipient:<span class="accent">&lt;escape&gt;</span>anna@ex.com<span class="accent">&lt;escape&gt;</span>,
+  subject:<span class="accent">&lt;escape&gt;</span>Mötet imorgon<span class="accent">&lt;escape&gt;</span>,
+  body:<span class="accent">&lt;escape&gt;</span>Hej Anna...<span class="accent">&lt;escape&gt;</span>
+}<span class="kw">&lt;end_function_call&gt;</span>
+          </div>
+          <p class="subtle">Tre verktyg: <code>send_email</code>, <code>call_ai_api</code>, <code>chain_ai_then_email</code>.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="num">270M</span>
+          <span class="label">Parametrar (basmodell)</span>
+        </div>
+        <div class="stat">
+          <span class="num">~60 MB</span>
+          <span class="label">LoRA-adapter (delta)</span>
+        </div>
+        <div class="stat">
+          <span class="num">278 MB</span>
+          <span class="label">Slutmodell (GGUF Q8_0)</span>
+        </div>
+        <div class="stat">
+          <span class="num">45</span>
+          <span class="label">Träningsexempel</span>
+        </div>
+      </div>
+    </div>
+    <span class="slide-num">02 / 10</span>
+  </section>
+
+  <!-- ======== Slide 3: Varför ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Varför lokalt och litet?</div>
+      <h2>För <em>begränsade</em> verktyg-API:er kan en pyttesmå modell vinna —<br/><em>just för att</em> den är liten.</h2>
+
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">⌁</div>
+          <h3>Latens</h3>
+          <p>Ingen rundtur över internet. Modellen svarar på en M-Mac på under 100&nbsp;ms — snabbare än de flesta UI-render-frames.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">$</div>
+          <h3>Kostnad</h3>
+          <p>Ingen API-faktura. Ingen rate-limit. Modellen kostar 0&nbsp;kr per anrop när den väl är tränad.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">∅</div>
+          <h3>Integritet</h3>
+          <p>Promptarna lämnar aldrig maskinen. Inget skickas till OpenAI, Google eller Anthropic.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">✈</div>
+          <h3>Offline</h3>
+          <p>Funkar på ett tåg, i ett flygplan, i en bunker. Ingen nätverksberoende del i pipelinen.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">◇</div>
+          <h3>Determinism</h3>
+          <p>En specialist på tre verktyg har inget att hallucinera. Den vet bara fyra saker: tre tools — eller säga nej.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⊡</div>
+          <h3>Pedagogiskt</h3>
+          <p>Hela kedjan — från syntetisk data till körande modell — får plats i ett repo, utan SaaS som svart låda.</p>
+        </div>
+      </div>
+    </div>
+    <span class="slide-num">03 / 10</span>
+  </section>
+
+  <!-- ======== Slide 4: Tillämpningar ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Tillämpningar</div>
+      <h2>Var passar en liten, snabb, lokal aktionsmodell?</h2>
+
+      <div class="two-col">
+        <div>
+          <h3>Operativa &amp; integritetskänsliga miljöer</h3>
+          <ul class="clean-list">
+            <li><span class="marker">→</span><span><strong>Sjukvård &amp; juridik</strong> — patient-/klientdata får inte lämna byggnaden, men man vill ändå ha naturlig-språk-gränssnitt mot interna system.</span></li>
+            <li><span class="marker">→</span><span><strong>Försvar &amp; fältarbete</strong> — pålitlig drift utan nät, körs på laptops eller edge-enheter.</span></li>
+            <li><span class="marker">→</span><span><strong>Industri &amp; OT</strong> — fabriksgolv, fartyg, plattformar med begränsad uppkoppling.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Produktintegrationer i stor skala</h3>
+          <ul class="clean-list">
+            <li><span class="marker">→</span><span><strong>IDE-/desktop-assistenter</strong> — modellen ligger med i appen. Inga konton, inga signups, ingen dragoperatör som ska godkänna.</span></li>
+            <li><span class="marker">→</span><span><strong>Mobila assistenter</strong> — 278&nbsp;MB får plats i en app utan att den blir oacceptabelt stor.</span></li>
+            <li><span class="marker">→</span><span><strong>Router-/triage-modeller</strong> — fronta en stor moln-LLM med en lokal liten klassificerare som sorterar prompts.</span></li>
+            <li><span class="marker">→</span><span><strong>Function-routing i agenter</strong> — när en agent ska välja mellan 3–10 verktyg är en liten finetuned modell både snabbare och mer förutsägbar än en stor.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="annot" style="margin-top: 3rem;">Tumregeln: <em>när uppgiften är snäv, latens viktigt och data känslig — välj en liten modell finetunad för precis den uppgiften, inte en stor allmänkunnig.</em></div>
+    </div>
+    <span class="slide-num">04 / 10</span>
+  </section>
+
+  <!-- ======== Slide 5: Vem ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Vem har kodat och tränat?</div>
+      <h2>En människa och en modell —<br/>i samma editor.</h2>
+
+      <div class="compare">
+        <div class="compare-col">
+          <h3>Människan</h3>
+          <p style="font-family: var(--serif); font-size: 1.5rem; color: var(--ink); margin-bottom: 0.5rem;">Marginalen</p>
+          <p class="subtle">Stod för riktning, val av use-case, designbeslut, och alla pinsamma förslag som måste avvisas.</p>
+          <ul class="clean-list">
+            <li><span class="marker">·</span>Vad ska modellen göra?</li>
+            <li><span class="marker">·</span>Vilken stack ska vi välja?</li>
+            <li><span class="marker">·</span>Vilka kompromisser är OK?</li>
+            <li><span class="marker">·</span>När har vi något bra nog?</li>
+          </ul>
+        </div>
+        <div class="compare-col highlight">
+          <h3>AI-paret</h3>
+          <p style="font-family: var(--serif); font-size: 1.5rem; color: var(--ink); margin-bottom: 0.5rem;">Claude Opus 4.7</p>
+          <p class="subtle">Körd via <strong>Cursor</strong>. Skrev kod, dokumentation, debug-runder, och förklarade en oräknelig mängd ML-jargong.</p>
+          <ul class="clean-list">
+            <li><span class="marker">·</span>Notebooks &amp; pipeline-kod</li>
+            <li><span class="marker">·</span>Streamlit-demo</li>
+            <li><span class="marker">·</span>Tokenizer-debug på Ollama</li>
+            <li><span class="marker">·</span>All dokumentation i repot</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="annot" style="margin-top: 2.5rem;">Ironin är inte förlorad: <em>en stor språkmodell hjälpte oss träna en liten språkmodell att göra exakt en grej, helt utan stor språkmodell i drift.</em></div>
+    </div>
+    <span class="slide-num">05 / 10</span>
+  </section>
+
+  <!-- ======== Slide 6: Var ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Var har vi tränat?</div>
+      <h2>På en MacBook Air.<br/>Google Colab funkar lika bra.</h2>
+
+      <div class="compare">
+        <div class="compare-col highlight">
+          <h3>Primär: MacBook Air (M-serie)</h3>
+          <p>PyTorch på <strong>MPS</strong> (Apples GPU-lager). Ingen extern hårdvara, ingen kostnad. Allt händer på laptopen som ändå står på skrivbordet.</p>
+          <ul class="clean-list">
+            <li><span class="marker">·</span>Stack: <code>transformers</code> + <code>peft</code> + <code>Trainer</code></li>
+            <li><span class="marker">·</span>Precision: <code>float32</code> (MPS klarar inte fp16 stabilt)</li>
+            <li><span class="marker">·</span>Optimerare: <code>adamw_torch</code></li>
+            <li><span class="marker">·</span>Tid: <strong>5–15 min</strong></li>
+          </ul>
+        </div>
+        <div class="compare-col">
+          <h3>Alternativ: Google Colab (gratis)</h3>
+          <p>NVIDIA T4 i molnet. När man inte vill belasta lokala resurser eller saknar Apple-hårdvara.</p>
+          <ul class="clean-list">
+            <li><span class="marker">·</span>Stack: <strong>Unsloth</strong> + <code>trl</code> (<code>SFTTrainer</code>)</li>
+            <li><span class="marker">·</span>Precision: <code>float16</code></li>
+            <li><span class="marker">·</span>Optimerare: <code>adamw_8bit</code> (bitsandbytes)</li>
+            <li><span class="marker">·</span>Tid: <strong>3–5 min</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="annot" style="margin-top: 2rem;">Båda producerar samma sorts adapter mot samma basmodell — men med olika hyperparametrar (Mac: r=64, Colab: r=128). De är <em>inte</em> utbytbara vid export.</div>
+    </div>
+    <span class="slide-num">06 / 10</span>
+  </section>
+
+  <!-- ======== Slide 7: Hur — ingredienserna ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Hur — ingredienserna i träningen</div>
+      <h2>Ett halvt dussin paket —<br/>och allt finns på plats.</h2>
+      <p class="lead">Klassiskt "Gemma + LoRA"-recept. PyTorch som motor, Hugging Face-stacken för modell, träning och data, plus tokenizer-grunden från SentencePiece.</p>
+
+      <div class="ingredient-grid">
+
+        <div class="ingredient-group">
+          <span class="group-label">Motorn</span>
+          <h3>Deep learning-ramverket</h3>
+          <div class="ingredient">
+            <div class="pkg">torch</div>
+            <div class="role">PyTorch — all tensor-matte, autograd, GPU-acceleration. FunctionGemma kör på PyTorch under huven.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">torchvision</div>
+            <div class="role">Bildtransformationer och dataset-helpers — relevant eftersom Gemma 3 IT är multimodal och kan ta emot bilder.</div>
+          </div>
+        </div>
+
+        <div class="ingredient-group">
+          <span class="group-label">Talen</span>
+          <h3>Numerisk grund</h3>
+          <div class="ingredient">
+            <div class="pkg">numpy &lt;2.3</div>
+            <div class="role">Grunden för numerisk Python. Versionspinnad — NumPy 2.x bröt binär-kompatibilitet och flera ML-paket har inte hängt med.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">scipy</div>
+            <div class="role">Statistik, optimering, sparse matrices. Många transformers-funktioner och utvärderingsmått förlitar sig på SciPy.</div>
+          </div>
+        </div>
+
+        <div class="ingredient-group">
+          <span class="group-label">Hugging Face-stacken</span>
+          <h3>Modell, träning &amp; data</h3>
+          <div class="ingredient">
+            <div class="pkg">transformers</div>
+            <div class="role">Modell-laddning, tokenizers, träningsloopen (<code>Trainer</code>). Versionspinnad — chat templates ändras mellan releaser.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">peft</div>
+            <div class="role">Parameter-Efficient Fine-Tuning. LoRA implementeras här. Frys grundmodellen, träna bara små adaptrar.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">datasets</div>
+            <div class="role">Laddar, streamar, batchar träningsdata. Hanterar shuffling och dataset som inte får plats i RAM.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">accelerate</div>
+            <div class="role">Lim-bibliotek som abstraherar bort skillnaden mellan CPU, GPU, multi-GPU, TPU och mixed precision.</div>
+          </div>
+        </div>
+
+        <div class="ingredient-group">
+          <span class="group-label">Tokeniseringen</span>
+          <h3>Text → siffror</h3>
+          <div class="ingredient">
+            <div class="pkg">sentencepiece</div>
+            <div class="role">Subword-tokenizern som Gemma (och Llama, T5) använder. Utan den vägrar Gemmas tokenizer ens starta.</div>
+          </div>
+          <div class="ingredient">
+            <div class="pkg">protobuf</div>
+            <div class="role">Googles serialiseringsformat. SentencePiece-modeller är lagrade som protobuf — ett tyst beroende man aldrig anropar direkt.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="annot" style="margin-top: 2rem;">Versionspinningen är inte paranoia: <em>HF-ekosystemet rör sig snabbt och en oväntad uppgradering kan knäcka allt mitt i ett projekt.</em></div>
+    </div>
+    <span class="slide-num">07 / 10</span>
+  </section>
+
+  <!-- ======== Slide 8: Hur — pipeline ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Hur — pipelinen</div>
+      <h2>Sex steg, en mapp per steg.</h2>
+      <p class="lead">Hela projektet är organiserat som en pipeline. Varje steg har sin egen <code>README.md</code> och låter sig köras isolerat. Modell-state lever per modell under <code>action/</code>.</p>
+
+      <div class="pipeline">
+        <div class="pipeline-step">
+          <span class="num">01</span>
+          <span class="name">Data</span>
+          <span class="desc">45 syntetiska exempel i JSONL, OpenAI-style tools.</span>
+        </div>
+        <div class="pipeline-step">
+          <span class="num">02</span>
+          <span class="name">Träning</span>
+          <span class="desc">LoRA-SFT på MPS eller CUDA. ~60 MB adapter ut.</span>
+        </div>
+        <div class="pipeline-step">
+          <span class="num">03</span>
+          <span class="name">Artefakter</span>
+          <span class="desc">Merge → HF-modell → GGUF Q8_0 (278 MB).</span>
+        </div>
+        <div class="pipeline-step">
+          <span class="num">04</span>
+          <span class="name">Smoke-test</span>
+          <span class="desc">Verifiera mot Ollama via stdlib-urllib.</span>
+        </div>
+        <div class="pipeline-step">
+          <span class="num">05</span>
+          <span class="name">Demo</span>
+          <span class="desc">Streamlit-app med live function calls.</span>
+        </div>
+        <div class="pipeline-step">
+          <span class="num">06</span>
+          <span class="name">Presentation</span>
+          <span class="desc">Du tittar på den just nu.</span>
+        </div>
+      </div>
+
+      <div class="annot" style="margin-top: 3rem;">Designval: vi pushar inte vikter till repot. <em>Träningen är snabb nog att köras om från träningsdatan på en ny maskin.</em> Bara koden, dokumentationen och datan följer med via git.</div>
+    </div>
+    <span class="slide-num">08 / 10</span>
+  </section>
+
+  <!-- ======== Slide 8: Stack ======== -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="slide-tag">Hur — stacken</div>
+      <h2>Minimalistisk &amp; medvetet vald.</h2>
+      <p class="lead">Inga onödiga lager. Inga hyper-modulära ramverk. Bara biblioteken som faktiskt gör jobbet — plus solid dokumentation.</p>
+
+      <table class="stack-table">
+        <tr>
+          <td>Basmodell</td>
+          <td><strong>unsloth/functiongemma-270m-it</strong> · 270M parametrar, instruktionstränad, function-calling-template inbyggd</td>
+        </tr>
+        <tr>
+          <td>Finjustering</td>
+          <td><strong>LoRA</strong> via <code>peft</code> · bara små "adaptrar" tränas, basmodellens vikter låses</td>
+        </tr>
+        <tr>
+          <td>Träning · Mac</td>
+          <td><strong>PyTorch + MPS</strong>, <code>transformers</code>, <code>Trainer</code> · float32, adamw_torch</td>
+        </tr>
+        <tr>
+          <td>Träning · Colab</td>
+          <td><strong>Unsloth + trl</strong>, <code>SFTTrainer</code> · float16, adamw_8bit (bitsandbytes), CUDA</td>
+        </tr>
+        <tr>
+          <td>Export</td>
+          <td><strong>transformers</strong> + <strong>peft</strong> merge → <strong>llama.cpp</strong> (<code>convert_hf_to_gguf.py</code>) → Q8_0</td>
+        </tr>
+        <tr>
+          <td>Inferens · lokalt</td>
+          <td><strong>Ollama</strong> (HTTP-API på <code>localhost:11434</code>) — eller <strong>vLLM</strong> mot mergad HF-modell</td>
+        </tr>
+        <tr>
+          <td>Smoke-test</td>
+          <td><strong>Python stdlib</strong> · ren <code>urllib</code>, ingen extra inferens-stack i repot</td>
+        </tr>
+        <tr>
+          <td>Demo</td>
+          <td><strong>Streamlit</strong> · tre sidor (varför, action live), streamad output, parsad function call</td>
+        </tr>
+        <tr>
+          <td>Utvecklingsmiljö</td>
+          <td><strong>Cursor</strong> · Claude Opus 4.7 som AI-par, JupyterLab för notebooks</td>
+        </tr>
+      </table>
+    </div>
+    <span class="slide-num">09 / 10</span>
+  </section>
+
+  <!-- ======== Slide 9: Final ======== -->
+  <section class="slide final">
+    <div class="slide-inner">
+      <div class="slide-tag">Tack.</div>
+      <h1>Stort gjort av <span class="accent">litet</span>.</h1>
+      <p class="lead">En 270-miljoner-parametersmodell som svarar på under 100 ms, kostar 0 kr per anrop och får plats i 278 MB. Tränad på en eftermiddag av en människa och en AI-modell, sida vid sida.</p>
+
+      <div class="hero-meta">
+        <div>
+          <span class="label">Repot</span>
+          <span class="value" style="color: var(--bg);"><code>train-functiongemma</code></span>
+        </div>
+        <div>
+          <span class="label">Live demo</span>
+          <span class="value" style="color: var(--bg);"><code>./05_demo/start.sh</code></span>
+        </div>
+        <div>
+          <span class="label">Smoke-test</span>
+          <span class="value" style="color: var(--bg);"><code>python 04_smoke-tests/action/smoke_test.py</code></span>
+        </div>
+      </div>
+
+      <p class="subtle" style="margin-top: 4rem; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.1em;">FRÅGOR? — eller starta demon och prova själv.</p>
+    </div>
+    <span class="slide-num">10 / 10</span>
+  </section>
+
+</div>
+
+<!-- Navigation dots -->
+<nav class="nav" id="nav"></nav>
+
+<!-- Help -->
+<div class="help">Navigera: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Space</kbd> <kbd>Home</kbd> <kbd>End</kbd></div>
+
+<script>
+(function() {
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const nav = document.getElementById('nav');
+
+  // Build nav dots
+  slides.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', `Gå till slide ${i + 1}`);
+    btn.addEventListener('click', () => {
+      slides[i].scrollIntoView({ behavior: 'smooth' });
+    });
+    nav.appendChild(btn);
+  });
+
+  const dots = Array.from(nav.querySelectorAll('button'));
+
+  // Mark current slide active
+  function setActive() {
+    const scrollTop = deck.scrollTop;
+    const idx = Math.round(scrollTop / window.innerHeight);
+    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+  }
+  setActive();
+  deck.addEventListener('scroll', () => {
+    requestAnimationFrame(setActive);
+  });
+
+  // Keyboard navigation
+  function go(dir) {
+    const scrollTop = deck.scrollTop;
+    const idx = Math.round(scrollTop / window.innerHeight);
+    const next = Math.min(slides.length - 1, Math.max(0, idx + dir));
+    slides[next].scrollIntoView({ behavior: 'smooth' });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+      case 'PageDown':
+      case ' ':
+        e.preventDefault();
+        go(1);
+        break;
+      case 'ArrowUp':
+      case 'ArrowLeft':
+      case 'PageUp':
+        e.preventDefault();
+        go(-1);
+        break;
+      case 'Home':
+        e.preventDefault();
+        slides[0].scrollIntoView({ behavior: 'smooth' });
+        break;
+      case 'End':
+        e.preventDefault();
+        slides[slides.length - 1].scrollIntoView({ behavior: 'smooth' });
+        break;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
