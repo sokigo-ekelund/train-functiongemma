@@ -35,7 +35,7 @@ train-functiongemma/
 ├── 02_training/                        # Steg 2: Finjustera LoRA-adapter
 ├── 03_artefacts/                       # Steg 3: Merge → GGUF / vLLM-modell
 ├── 04_smoke-tests/                     # Steg 4: Verifiera att modellen funkar
-├── 05_demo/                            # Steg 5: Streamlit-app (planerad)
+├── 05_demo/                            # Steg 5: Streamlit-app (start: ./05_demo/start.sh)
 └── 06_presentation/                    # Steg 6: Backup-slides
 ```
 

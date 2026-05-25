@@ -1,8 +1,12 @@
-# Beroenden för demos i denna mapp.
+# Beroenden för Streamlit-demon i denna mapp.
 #
-# `demo_email.py` använder bara Pythons standardbibliotek — inga paket behövs.
+# Appen anropar lokal Ollama via stdlib (urllib) — inga klientpaket behövs.
+# Sidoeffekterna (skicka mejl, ring OpenAI/Anthropic) mockas visuellt.
 #
-# Den planerade Streamlit-appen (se README.md) får sina paket tillagda här
-# när vi börjar bygga den (typiskt: streamlit, openai, anthropic).
+# Installation:
+#   pip install -r 05_demo/requirements-demo.txt
 #
-# Installation: pip install -r demo/requirements-demo.txt
+# Körning (kräver att functiongemma-action är importerad i Ollama):
+#   streamlit run 05_demo/app.py
+
+streamlit>=1.38

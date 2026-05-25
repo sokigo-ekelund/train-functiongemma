@@ -73,8 +73,9 @@ installerar **sina egna** beroenden i första cellen (med `!{sys.executable} -m
 pip install ...`), så du behöver inte installera träningsstacken manuellt här.
 
 `04_smoke-tests/action/smoke_test.py` använder bara Pythons standardbibliotek
-(urllib) och behöver inga extra paket. `05_demo/`-Streamlit-appen (när den
-finns) listar sina beroenden i `05_demo/requirements-demo.txt`.
+(urllib) och behöver inga extra paket. `05_demo/`-Streamlit-appen listar sina
+beroenden i `05_demo/requirements-demo.txt`; `./05_demo/start.sh` installerar
+dem automatiskt om de saknas i `.venv/`.
 
 ## Färdig prompt till Cursor (låt agenten kratta manegen)
 
@@ -114,6 +115,7 @@ Förutsätter att du redan har:
 ollama serve &                                              # om den inte redan kör
 python3 04_smoke-tests/action/smoke_test.py
 python3 -m unittest discover -s 04_smoke-tests/action -v    # körningsoberoende tester
+./05_demo/start.sh                                          # interaktiv Streamlit-demo
 ```
 
 ## Scenario B — träna om modellen

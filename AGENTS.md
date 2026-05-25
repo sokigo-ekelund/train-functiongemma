@@ -38,7 +38,7 @@ Dessa val är medvetna; introducera inte **MLX**, **JAX** eller andra Mac-ramver
 | **Export / merge** | Python-skript med **transformers** + **peft** (`02_training/export_to_ollama.py`) → katalog **`03_artefacts/action/merged-model/`**. |
 | **Lokal inferens (dokumenterat)** | **Ollama** + **GGUF** (via llama.cpp-konvertering enligt `03_artefacts/EXPORT-OLLAMA.md`), eller **vLLM** mot mergad HF-modell (`03_artefacts/EXPORT-VLLM.md`). |
 | **Smoke-test / runtime-verifiering** | `04_smoke-tests/action/smoke_test.py`: **stdlib** (`urllib`) mot Ollamas HTTP-API — ingen separat inference-stack i repot. |
-| **Demo (planerad)** | Streamlit-app i `05_demo/` med en sida per modell. Inte byggd ännu. |
+| **Demo** | Streamlit-app i `05_demo/` (kör med `./05_demo/start.sh`). Anropar lokal Ollama via stdlib-urllib. Två sidor i dag: *Varför* (säljvinkel + live-mätt latens) och *Action live* (streamad rå output + parsad function call + simulerat sidoeffekt-kort). |
 
 Versionspinnar och kända begränsningar (t.ex. MPS och fp16) finns i `02_training/MAC-TRAINING.md` och `02_training/COLAB-TRAINING.md`.
 
@@ -66,7 +66,11 @@ Repot följer pipelinens livscykel. Nya modeller (t.ex. `router/`, `klassificera
 | `04_smoke-tests/` | **Steg 4 — Verifiering.** Snabba end-to-end-test per modell. |
 | `04_smoke-tests/action/smoke_test.py` | CLI-skript: anropar Ollama (`functiongemma-action`) och visar parsad function call som ett mejl-preview-kort. |
 | `04_smoke-tests/action/test_smoke.py` | Unit-tester för parser och utskrift (`unittest`, inga externa beroenden, kräver inte körande Ollama). |
-| `05_demo/` | **Steg 5 — Demo.** Streamlit-app (planerad; ej byggd än) med en sida per modell. |
+| `05_demo/` | **Steg 5 — Demo.** Streamlit-app med en sida per modell. I dag: *Varför* och *Action live* för action-modellen. |
+| `05_demo/start.sh` | Wrapper som kontrollerar Ollama, modell och venv innan Streamlit dras igång. Default port 8501; egen port med `./05_demo/start.sh 8765`. |
+| `05_demo/app.py` | Entry-punkt som listar sidorna via `st.navigation`. Sidorna ligger i `views/` (inte `pages/`, det skulle auto-detekteras och skriva över titlarna). |
+| `05_demo/views/` | Sidorna: `varfor.py` (säljvinkel + live-mätt latens) och `action_live.py` (streamad rå output + parsad function call). |
+| `05_demo/lib/` | Delade helpers: `ollama_client.py` (HTTP + parser), `ui.py` (sidebar + sidoeffekt-kort), `examples.py` (förinställda prompts). |
 | `05_demo/requirements-demo.txt` | Beroenden för Streamlit-appen — separat från CLI-beroenden i `requirements.txt`. |
 | `06_presentation/` | **Steg 6 — Presentation.** Backup-material (slides, talarmanus) för tillfällen då Streamlit-appen inte räcker till. |
 
@@ -88,7 +92,7 @@ För en ny modell, t.ex. `router`:
 2. Träna en separat LoRA-adapter (`adapter-mac/`, `adapter-colab/`) — vi kombinerar inte modeller i samma adapter.
 3. Utöka `02_training/export_to_ollama.py` med en `--task action|router`-flagga när det behövs (idag bara action; flaggan dokumenterad i scriptets docstring).
 4. Importera modellen till Ollama som t.ex. `functiongemma-router` — varje modell får sin egen Ollama-modell eftersom Ollama inte stöder runtime-byte av LoRA-adapter.
-5. Lägg till en sida i `05_demo/` Streamlit-appen (när den finns) och uppdatera `06_presentation/` om det påverkar narrativet.
+5. Lägg till en sida i `05_demo/views/` (registrera den i `app.py`:s `st.navigation`) och uppdatera `06_presentation/` om det påverkar narrativet.
 
 ## Konventioner för ändringar
 
